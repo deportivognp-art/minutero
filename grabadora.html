@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minutero</title>
+<meta name="claude:search" content="Grabadora de juntas que transcribe en vivo lo que se dice, permite revisar y corregir la transcripción al terminar y, una vez aprobada la revisión, redacta en automático la minuta y la descarga en PDF con formato de acta (encabezado, asistentes, agenda, notas y acciones acordadas). Guarda el audio, permite buscar, renombrar hablantes, exportar la transcripción, ver un mapa mental y dar seguimiento a las acciones; parecido a un asistente de notas de reuniones con IA con acuerdos, tareas, responsables y fechas. Parecida a un asistente de notas de reuniones o grabadora con IA. Diseño blanco con banda verde y botón de grabar grande.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eaf5ee);--mute:light-dark(#5b6168,#9fb3a7);--line:light-dark(#e3e6e8,#1f3a2c);--g:#00a862;--gd:light-dark(#008a50,#3ddc97);--mist:light-dark(#eafaf2,#0d2419);--card:light-dark(#fff,#0b1c13);--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 16px;font-weight:500}
+button:hover{border-color:var(--gd)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}
+button.pri:hover{background:#008a50}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap}
+header h1{font-size:22px;margin-inline-end:auto}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:14px;padding:6px 12px;border-radius:99px;background:var(--mist);color:var(--mute)}
+.steps span.on{background:var(--g);color:#fff}
+.steps span.done{color:var(--gd)}
+.band{background:var(--g);color:#fff}
+.band .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;padding-block:32px;align-items:center}
+@media(max-width:820px){.band .wrap{grid-template-columns:minmax(0,1fr)}}
+.band input{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.band input::placeholder{color:rgba(255,255,255,.7)}
+.band label{color:rgba(255,255,255,.85)}
+.ttl{font-size:clamp(30px,5vw,48px);font-family:"Space Grotesk",sans-serif;font-weight:600;background:transparent!important;border:0!important;padding:0;line-height:1.05}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
+.meta .full{grid-column:1/-1}
+.rec{display:flex;flex-direction:column;align-items:center;gap:16px}
+.big{width:148px;height:148px;border-radius:50%;border:6px solid rgba(255,255,255,.6);background:#fff;color:var(--g);font-size:17px;font-weight:600;display:grid;place-items:center;padding:0;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.big .dot{width:46px;height:46px;border-radius:50%;background:var(--red);display:block;margin:0 auto 6px}
+.big.live .dot{border-radius:10px;animation:p 1.4s infinite}
+@keyframes p{50%{transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.big.live .dot,.bars i{animation:none!important}}
+.clock{font:600 44px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.bars{display:flex;gap:4px;height:36px;align-items:center}
+.bars i{width:6px;height:8px;background:rgba(255,255,255,.75);border-radius:3px}
+.live+.bars i,.bars.on i{animation:b 1s infinite ease-in-out}
+.bars i:nth-child(2n){animation-delay:.2s}.bars i:nth-child(3n){animation-delay:.45s}
+@keyframes b{50%{height:34px}}
+.recbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.band button:not(.big){background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff}
+.band button.end{background:#0b0b10;border-color:#0b0b10}
+.hint{font-size:14px;opacity:.85;text-align:center;max-width:36ch}
+main{padding-block:28px 60px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card)}
+.panel h2{font-size:20px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lines{display:flex;flex-direction:column;gap:2px;max-height:56vh;overflow:auto;margin:12px 0}
+.ln{display:grid;grid-template-columns:56px minmax(0,110px) minmax(0,1fr) auto;gap:10px;padding:8px;border-radius:8px;align-items:start}
+.ln:hover{background:var(--mist)}
+.ln time{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:3px}
+.ln b{font-size:14px;color:var(--gd);font-weight:600;padding-top:2px;overflow-wrap:anywhere}
+.ln .tx{overflow-wrap:anywhere}
+.ln .tg{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--g);color:#fff;white-space:nowrap}
+.meta4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:16px}
+.asr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.asr button{padding:0}
+@media(max-width:600px){.asr{grid-template-columns:minmax(0,1fr) 44px}.asr input:not(:first-child){grid-column:1}}
+.edrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-bottom:10px}.edrow textarea{grid-column:1}.edrow button{grid-row:1;grid-column:2;padding:0}
+#edMin label{margin-top:12px}#edMin h3{font-size:17px;margin:20px 0 8px}
+.accard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 10px}
+.accard .w{grid-column:1/-1}.accard label{margin-top:6px!important}
+select.st-1{border-color:#c9820a}select.st-2{border-color:var(--g);background:var(--mist)}select.st-3{opacity:.7}
+.pill{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--mist);white-space:nowrap}.pill.s1{background:#fdf0d9;color:#7a4c00}.pill.s2{background:var(--g);color:#fff}.pill.s3{background:var(--line)}
+.tabs{display:flex;gap:4px;max-width:860px;margin:0 auto 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap}
+.tabs button[aria-selected=true]{border-bottom-color:var(--g);color:var(--gd)}
+.doc.wide{max-width:1240px}
+.player{background:var(--mist);border-radius:12px;padding:10px;margin-bottom:12px}.player audio{width:100%}
+.tools{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+#edit time{cursor:pointer;text-decoration:underline dotted;color:var(--gd)}
+.answer{margin-top:12px;line-height:1.6}.answer ul{padding-inline-start:18px}
+button.tm{min-height:32px;padding:0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+#mapSvg svg{display:block;max-width:none}
+.hist .snip{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.ln .tg.accion{background:#0b0b10}.ln .tg.importante{background:#c9820a}
+.ln.partial .tx{color:var(--mute);font-style:italic}
+@media(max-width:600px){.ln{grid-template-columns:48px minmax(0,1fr) auto}.ln b{grid-column:2}.ln .tx{grid-column:2/-1}}
+.ed .ln{grid-template-columns:56px minmax(0,120px) minmax(0,1fr) 44px}
+.ed .ln select{padding:6px;font-size:14px}
+.ed .ln textarea{padding:6px 8px;min-height:40px}
+.ed .ln button{padding:0;min-height:40px;width:40px}
+@media(max-width:600px){.ed .ln{grid-template-columns:minmax(0,1fr) 44px}.ed .ln time{display:none}.ed .ln select{grid-column:1}.ed .ln textarea{grid-column:1/-1}}
+.empty{color:var(--mute);padding:24px 8px;text-align:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:rgba(255,255,255,.18);border-radius:99px;padding:4px 6px 4px 12px;font-size:14px;display:flex;align-items:center;gap:4px}
+.chip button{min-height:28px;width:28px;padding:0;border-radius:50%;border:0;background:transparent;color:inherit}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:16px;margin:0}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--g);margin-top:1px}
+.wait{display:flex;gap:14px;align-items:center;background:var(--mist);border-radius:12px;padding:14px;margin:14px 0}
+.wait .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--g);border-radius:50%;animation:s 1s linear infinite;flex:none}
+@keyframes s{to{transform:rotate(360deg)}}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.prog i{display:block;height:100%;background:var(--g);transition:width .3s}
+.doc{max-width:860px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,48px)}
+.doc h1{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.doc h2{font-size:20px;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--g)}
+.doc .sub{color:var(--mute)}
+.doc ul,.doc ol{padding-inline-start:22px;margin:0}
+.doc li{margin:4px 0}
+.doc table{width:100%;border-collapse:collapse;font-size:15px}
+.doc th,.doc td{text-align:start;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc th{font-size:13px;color:var(--mute);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:20px 0}
+.kpis div{background:var(--mist);border-radius:12px;padding:12px}
+.kpis strong{display:block;font:600 30px/1 "Space Grotesk",sans-serif;color:var(--gd)}
+.kpis span{font-size:14px;color:var(--mute)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 auto 18px;max-width:860px}
+.toast{position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90vw;background:#0b0b10;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px;width:min(560px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.hist{display:flex;flex-direction:column;gap:6px;margin:12px 0;max-height:60vh;overflow:auto}
+.hist button{text-align:start;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;height:auto}
+.hist small{color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Minutero</h1>
+  <div class="steps" id="steps"><span data-s="rec">1 · Grabar</span><span data-s="rev">2 · Revisión</span><span data-s="min">3 · Minuta</span></div>
+  <button id="bHist">Mis juntas</button>
+  <button id="bNew">Nueva junta</button>
+</div></header>
+
+<!-- ETAPA 1: GRABAR -->
+<section id="sRec">
+  <div class="band"><div class="wrap">
+    <div>
+      <input id="fTitle" class="ttl" placeholder="Nombre de la junta" aria-label="Nombre de la junta">
+      <div class="meta">
+        <div><label for="fDate">Fecha</label><input id="fDate" type="date"></div>
+        <div><label for="fPlace">Lugar o enlace</label><input id="fPlace" placeholder="Sala de juntas / Teams"></div>
+        <div><label for="fFolder">Carpeta</label><input id="fFolder" list="folders" placeholder="Operaciones"><datalist id="folders"></datalist></div>
+        <div><label for="fLang">Idioma de la grabación</label><select id="fLang"><option value="es-MX">Español (México)</option><option value="es-ES">Español (España)</option><option value="es-US">Español (EE. UU.)</option><option value="en-US">English (US)</option><option value="pt-BR">Português (Brasil)</option><option value="fr-FR">Français</option></select></div>
+        <div class="full"><label for="fPeople">Asistentes (Enter para agregar)</label><input id="fPeople" placeholder="Nombre y puesto"><div class="chips" id="chips"></div></div>
+        <div class="full"><label for="fAgenda">Orden del día (un punto por línea)</label><input id="fAgenda" placeholder="Avance de obra; presupuesto; siguientes pasos"></div>
+      </div>
+    </div>
+    <div class="rec">
+      <button class="big" id="bRec" aria-label="Iniciar grabación"><span><span class="dot"></span><span id="recTxt">Grabar</span></span></button>
+      <div class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="recbtns">
+        <button data-mk="acuerdo">Marcar acuerdo</button>
+        <button data-mk="accion">Marcar tarea</button>
+        <button data-mk="importante">Importante</button>
+      </div>
+      <label class="hint" style="display:flex;gap:8px;align-items:center;color:#fff;margin:0"><input type="checkbox" id="fAudio" style="width:20px;height:20px;accent-color:#0b0b10"> Guardar el audio de la junta</label>
+      <button class="end" id="bEnd">Terminar junta y pasar a revisión</button>
+      <p class="hint" id="micHint">Pulsa Grabar y habla: el texto aparece abajo en vivo. Si tu navegador no permite micrófono, escribe o importa la transcripción.</p>
+    </div>
+  </div></div>
+  <main class="wrap"><div class="grid">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Transcripción en vivo</h2>
+        <div class="row"><label for="fSpk" style="margin:0">Habla:</label><select id="fSpk" style="width:auto"></select></div></div>
+      <div class="lines" id="live"></div>
+      <form id="fNoteF" class="row"><input id="fNote" placeholder="Escribe lo que se dijo o una nota y pulsa Enter" style="flex:1"><button class="pri">Agregar</button></form>
+    </div>
+    <div class="panel">
+      <h2>Otras fuentes</h2>
+      <p style="margin-top:0">¿Grabaste con otra app o grabadora? Importa su transcripción en texto y Minutero hace el resto.</p>
+      <label for="fFile">Archivo .txt, .vtt, .srt o .md</label>
+      <input id="fFile" type="file" accept=".txt,.vtt,.srt,.md,text/plain">
+      <label for="fPaste" style="margin-top:12px">O pégala aquí</label>
+      <textarea id="fPaste" rows="5" placeholder="Juan: Revisamos el avance…"></textarea>
+      <div class="row" style="margin-top:8px"><button id="bPaste">Agregar texto</button><button id="bDemo">Cargar junta de ejemplo</button></div>
+      <p class="note">Las líneas tipo “Nombre: texto” se asignan a esa persona.</p>
+      <h2 style="margin-top:22px">Vocabulario personalizado</h2>
+      <label for="fVocab">Palabras que el dictado entiende mal, una por línea: <b>dicho → correcto</b></label>
+      <textarea id="fVocab" rows="4" placeholder="chiler → chiller&#10;besco → BESCO&#10;u p s → UPS"></textarea>
+      <p class="note">Se aplica al dictar y con el botón de la revisión. Se guarda para todas tus juntas.</p>
+    </div>
+  </div></main>
+</section>
+
+<!-- ETAPA 2: REVISIÓN -->
+<section id="sRev" hidden>
+  <main class="wrap">
+    <div class="grid">
+      <div class="panel ed">
+        <h2>Revisa y corrige la transcripción</h2>
+        <p style="margin-top:0;color:var(--mute)">Corrige nombres, quién habló y frases mal entendidas. Nada se redacta hasta que apruebes la revisión.</p>
+        <div id="player" class="player" hidden><audio id="aud" controls preload="metadata"></audio><div class="row" style="justify-content:space-between"><small id="audInfo"></small><button id="bAudDl">Descargar audio</button></div></div>
+        <div class="tools">
+          <div class="row"><input id="fFind" type="search" placeholder="Buscar en la transcripción" aria-label="Buscar en la transcripción" style="flex:1"><small id="findN"></small></div>
+          <div class="row"><label for="rnFrom" style="margin:0">Renombrar hablante</label><select id="rnFrom" style="width:auto;flex:1"></select><input id="rnTo" placeholder="Nuevo nombre" aria-label="Nuevo nombre" style="flex:1"><button id="bRename">Aplicar</button></div>
+          <button id="bVocab">Aplicar mi vocabulario a la transcripción</button>
+        </div>
+        <div class="lines" id="edit"></div>
+        <div class="row"><button id="bAddLn">Agregar línea</button><button id="bForSkill">Copiar transcripción para el asistente</button></div>
+      </div>
+      <div class="panel">
+        <h2>Revisión de la junta</h2>
+        <div class="prog"><i id="prog" style="width:0"></i></div>
+        <div id="checks"></div>
+        <label for="fExtra" style="margin-top:14px">Indicaciones para la minuta (opcional)</label>
+        <textarea id="fExtra" rows="3" placeholder="Formal, en tercera persona; resalta compromisos con proveedor"></textarea>
+        <div class="wait" id="waitBox"><div class="spin" id="spin"></div><div id="waitTxt">Esperando la revisión de la junta…</div></div>
+        <label id="aiRow" class="hint" hidden style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="fIA" style="width:20px;height:20px"> Redactar con IA de Claude (usa tu límite de uso; apagado, la minuta se hace sin IA)</label>
+        <button class="pri" id="bApprove" style="width:100%">Aprobar revisión y generar minuta</button>
+        <label class="check" style="border:0"><input type="checkbox" id="fAuto" checked> Generar la minuta en automático al completar la revisión</label>
+        <button id="bBack" style="width:100%;margin-top:6px">Volver a grabar</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:24px">
+      <h2>Datos para la minuta en PDF (plantilla BESCO)</h2>
+      <div class="meta4">
+        <div><label for="tNum">Número de minuta</label><input id="tNum" data-tp="numero" placeholder="01"></div>
+        <div><label for="tHora">Horario</label><input id="tHora" data-tp="horario" placeholder="11:00HRS"></div>
+        <div><label for="tLider">Líder de reunión</label><input id="tLider" data-tp="lider" placeholder="Ing. Juan Pérez"></div>
+        <div><label for="tElab">Quién elabora la minuta</label><input id="tElab" data-tp="elabora" placeholder="María López"></div>
+        <div><label for="tCont">Contrato</label><input id="tCont" data-tp="contrato" placeholder="GNP"></div>
+        <div><label for="tAsig">Asignado</label><input id="tAsig" data-tp="asignado" placeholder="GRUPO BESCO"></div>
+      </div>
+      <h3 style="font-size:17px;margin-bottom:8px">Asistentes</h3>
+      <div id="asis"></div>
+      <button id="bAddAs">Agregar asistente</button>
+    </div>
+  </main>
+</section>
+
+<!-- ETAPA 3: MINUTA -->
+<section id="sMin" hidden>
+  <main class="wrap">
+    <div class="bar">
+      <button id="bPdf" class="pri">Descargar PDF (plantilla BESCO)</button>
+      <button id="bShare">Compartir</button>
+      <button id="bEdit">Editar minuta y seguimiento</button>
+      <button id="bCopy">Copiar minuta</button>
+      <select id="fMore" aria-label="Más descargas" style="width:auto"><option value="">Más descargas…</option><option value="doc">Minuta en Word</option><option value="md">Minuta en Markdown</option><option value="txt">Transcripción .txt</option><option value="srt">Transcripción .srt (subtítulos)</option><option value="csv">Transcripción .csv (Excel)</option><option value="audio">Audio de la junta</option></select>
+      <button id="bRegen">Volver a redactar</button>
+      <button id="bToRev">Volver a la revisión</button>
+      <button id="bDoc" hidden>Word</button><button id="bMd" hidden>md</button>
+    </div>
+    <div class="tabs" role="tablist"><button data-tab="doc" role="tab" aria-selected="true">Minuta</button><button data-tab="map" role="tab">Mapa mental</button><button data-tab="ask" role="tab">Preguntar y traducir</button></div>
+    <article class="doc" id="doc"></article>
+    <section class="doc" id="edMin" hidden></section>
+    <section class="doc wide" id="mapBox" hidden><div class="row" style="justify-content:space-between"><h2 style="margin:0">Mapa mental</h2><div class="row"><button id="bMapPng">Descargar imagen</button><button id="bMapSvg">Descargar SVG</button></div></div><div class="scroll" id="mapSvg" style="margin-top:14px"></div></section>
+    <section class="doc" id="askBox" hidden>
+      <h2 style="margin-top:0">Preguntar sobre la junta</h2><p class="note" id="askNote" style="margin-top:0"></p>
+      <form id="askF" class="row"><input id="askQ" placeholder="¿Qué se decidió sobre el chiller?" aria-label="Pregunta" style="flex:1"><button class="pri">Preguntar</button></form>
+      <div id="askOut" class="answer"></div>
+      <h2>Traducir la minuta</h2><p class="note" id="trNote" style="margin-top:0"></p>
+      <div class="row"><select id="trLang" style="width:auto" aria-label="Idioma"><option value="inglés">Inglés</option><option value="portugués">Portugués</option><option value="francés">Francés</option><option value="alemán">Alemán</option></select><button id="bTr">Traducir</button><button id="bTrCopy" hidden>Copiar traducción</button></div>
+      <div id="trOut" class="answer" style="white-space:pre-wrap"></div>
+    </section>
+  </main>
+</section>
+
+<dialog id="dAsis"><h2>Faltan los asistentes</h2><p>No se registraron asistentes al inicio de la junta. Escríbelos antes de crear el PDF, uno por línea: <b>Nombre, Puesto, Empresa</b>.</p>
+<textarea id="fAsisTxt" rows="6" placeholder="Ing. Juan Pérez, Jefe de departamento, GNP&#10;María López, Gerente de Servicio, Grupo Besco"></textarea>
+<div class="row" style="justify-content:flex-end;margin-top:12px"><button id="bAsisCancel">Cancelar</button><button id="bAsisSkip">Crear PDF sin asistentes</button><button id="bAsisOk" class="pri">Agregar y crear PDF</button></div></dialog>
+<dialog id="dHist"><h2>Mis juntas</h2><div class="row" style="margin-top:12px"><input id="hq" type="search" placeholder="Buscar en títulos, transcripciones y minutas" aria-label="Buscar juntas" style="flex:2"><select id="hf" aria-label="Carpeta" style="flex:1"></select></div><div class="hist" id="hist"></div><div class="row" style="justify-content:flex-end"><button id="bCloseH">Cerrar</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=s=>{s=Math.max(0,Math.floor(s));return[s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+
+const CHECKS=[
+ ['asist','Asistentes confirmados'],
+ ['orden','Orden del día completo'],
+ ['nombres','Nombres y quién habló corregidos'],
+ ['cifras','Cifras, fechas y montos verificados'],
+ ['confid','Se quitó lo que no debe quedar en la minuta']
+];
+const blank=()=>({id:uid(),lang:'es-MX',folder:'',title:'',date:today(),place:'',people:[],agenda:'',lines:[],elapsed:0,stage:'rec',checks:{},extra:'',auto:true,minuta:null,updated:Date.now()});
+let M=blank(),store=null,uidUser=null,dict=null,sample=null,downloads=null,recording=false,t0=0,tick=null,partial='';
+
+/* ---------- guardado ---------- */
+const LS='minutero.v1';
+const lsAll=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
+let saveT;
+const save=()=>{M.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(async()=>{
+  try{const a=lsAll();a[M.id]=M;localStorage.setItem(LS,JSON.stringify(a))}catch{}
+  if(store&&uidUser){try{await store.doc('data/users/'+uidUser+'/'+M.id).set(JSON.parse(JSON.stringify(M)))}catch(e){}}
+},600)};
+const listAll=async()=>{
+  const out={...lsAll()};
+  if(store&&uidUser){try{const q=await store.collection('data/users/'+uidUser).get();for(const d of q.docs){const v=d.data();if(v&&v.id&&(!out[v.id]||out[v.id].updated<v.updated))out[v.id]=v}}catch{}}
+  return Object.values(out).sort((a,b)=>b.updated-a.updated);
+};
+
+/* ---------- etapa ---------- */
+const order=['rec','rev','min'];
+const setStage=s=>{
+  if(recording&&s!=='rec')stopRec();
+  M.stage=s;save();
+  $('#sRec').hidden=s!=='rec';$('#sRev').hidden=s!=='rev';$('#sMin').hidden=s!=='min';
+  document.querySelectorAll('#steps span').forEach(e=>{const i=order.indexOf(e.dataset.s),j=order.indexOf(s);e.className=i===j?'on':i<j?'done':''});
+  if(s==='rev')renderRev();
+  if(s==='min'){editing=true;setEditing(false)}
+  scrollTo({top:0});
+};
+
+/* ---------- etapa 1 ---------- */
+const speakers=()=>{const n=M.people.map(p=>p.split(/[,(–-]/)[0].trim()).filter(Boolean);for(const l of M.lines)if(l.who&&!n.includes(l.who))n.push(l.who);return n.length?n:['Participante']};
+const fillSpk=sel=>{const v=sel.value;sel.innerHTML=['Participante',...speakers().filter(x=>x!=='Participante')].map(n=>'<option>'+esc(n)+'</option>').join('');if(v)sel.value=v};
+const renderChips=()=>{$('#chips').innerHTML=M.people.map((p,i)=>'<span class="chip">'+esc(p)+'<button data-rm="'+i+'" aria-label="Quitar">×</button></span>').join('');fillSpk($('#fSpk'))};
+const lineHTML=l=>'<div class="ln"><time>'+fmt(l.t)+'</time><b>'+esc(l.who)+'</b><span class="tx">'+esc(l.text)+'</span>'+(l.tag?'<span class="tg '+esc(l.tag)+'">'+esc(l.tag==='accion'?'tarea':l.tag)+'</span>':'<span></span>')+'</div>';
+const renderLive=()=>{
+  const box=$('#live');
+  const h=M.lines.map(lineHTML).join('')+(partial?'<div class="ln partial"><time>'+fmt(now())+'</time><b>'+esc($('#fSpk').value)+'</b><span class="tx">'+esc(partial)+'</span><span></span></div>':'');
+  box.innerHTML=h||'<div class="empty">Aún no hay texto. Pulsa Grabar, escribe una nota o importa una transcripción.</div>';
+  box.scrollTop=box.scrollHeight;
+};
+const now=()=>M.elapsed+(recording?(Date.now()-t0)/1000:0);
+const addLine=(text,who,tag)=>{text=String(text||'').trim();if(!text)return;M.lines.push({id:uid(),t:now(),who:who||$('#fSpk').value||'Participante',text,tag:tag||''});save();renderLive()};
+const loadForm=()=>{$('#fFolder').value=M.folder||'';$('#fLang').value=M.lang||'es-MX';listAll().then(a=>{$('#folders').innerHTML=[...new Set(a.map(m=>m.folder).filter(Boolean))].map(f=>'<option value="'+esc(f)+'">').join('')});$('#fTitle').value=M.title;$('#fDate').value=M.date;$('#fPlace').value=M.place;$('#fAgenda').value=M.agenda;$('#clock').textContent=fmt(M.elapsed);renderChips();renderLive()};
+[['#fTitle','title'],['#fDate','date'],['#fPlace','place'],['#fAgenda','agenda'],['#fFolder','folder']].forEach(([s,k])=>$(s).addEventListener('input',e=>{M[k]=e.target.value;save()}));
+$('#fPeople').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();if(v){M.people.push(v);e.target.value='';renderChips();save()}}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){M.people.splice(+b.dataset.rm,1);renderChips();save()}});
+$('#fNoteF').addEventListener('submit',e=>{e.preventDefault();addLine($('#fNote').value);$('#fNote').value=''});
+document.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',()=>{
+  const tag=b.dataset.mk,last=M.lines[M.lines.length-1];
+  if(partial){addLine(partial,null,tag);partial=''}
+  else if(last&&!last.tag){last.tag=tag;save();renderLive()}
+  else addLine('(momento marcado)',null,tag);
+  toast('Marcado como '+(tag==='accion'?'tarea':tag));
+}));
+
+const isFile=location.protocol==='file:';
+const micMsg=c=>{const m={
+  not_granted:isFile?'Chrome bloquea el micrófono cuando la página se abre como archivo (doble clic). Ábrela desde su enlace https o permite el micrófono en el candado de la barra de direcciones.':'El micrófono está bloqueado. Pulsa el candado junto a la dirección, permite Micrófono y recarga la página.',
+  'not-allowed':0,'service-not-allowed':0,
+  'audio-capture':'No se encontró micrófono. Revisa que esté conectado y seleccionado en la configuración de Windows o del navegador.',
+  network:'El reconocimiento de voz necesita internet y no pudo conectarse. Revisa la conexión (algunas redes de empresa lo bloquean).',
+  'language-not-supported':'Este navegador no reconoce voz en español.',
+  none:'Este navegador no tiene reconocimiento de voz. Usa Chrome o Edge en computadora; mientras tanto el reloj corre y puedes escribir abajo.'
+ };const t=m[c]===0?m.not_granted:m[c]||('No se pudo usar el micrófono ('+c+'). Intenta de nuevo o escribe las notas.');$('#micHint').textContent=t;toast('Micrófono: revisa el mensaje bajo el botón')};
+const setRecUI=()=>{const b=$('#bRec');b.classList.toggle('live',recording);$('#bars').classList.toggle('on',recording);$('#recTxt').textContent=recording?'Pausar':(M.elapsed?'Continuar':'Grabar');b.setAttribute('aria-label',recording?'Pausar grabación':'Iniciar grabación')};
+const startTimer=()=>{t0=Date.now();if(!M.startAt)M.startAt=t0;recording=true;tick=setInterval(()=>$('#clock').textContent=fmt(now()),500);setRecUI()};
+const stopTimer=()=>{if(!recording)return;M.elapsed=now();recording=false;clearInterval(tick);$('#clock').textContent=fmt(M.elapsed);setRecUI();save()};
+const stopRec=async()=>{stopAudio();stopTimer();if(dict){try{await dict.stop()}catch{}}if(partial){addLine(partial);partial=''}};
+$('#bRec').addEventListener('click',()=>{
+  if(recording){stopRec();return}
+  if(dict){
+    const p=dict.start();startTimer();startAudio();
+    p.catch(err=>{stopTimer();micMsg(err&&(err.code||err.error||err.message)||'desconocido')});
+  }else{startTimer();startAudio();micMsg('none');$('#fNote').focus()}
+});
+$('#bEnd').addEventListener('click',async()=>{await stopRec();if(!M.lines.length){toast('Agrega algo de transcripción primero');return}setStage('rev')});
+
+/* importar */
+const parseText=txt=>{
+  const out=[];let t=0;
+  txt.replace(/\r/g,'').split('\n').forEach(raw=>{
+    let s=raw.trim();if(!s||/^WEBVTT/.test(s)||/^\d+$/.test(s))return;
+    const ts=s.match(/^(\d{1,2}:)?\d{1,2}:\d{2}([.,]\d+)?\s*-->/);
+    if(ts){const p=s.split('-->')[0].trim().replace(',','.').split(':').map(Number);t=p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1];return}
+    let who='',m=s.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*/);
+    if(m){const p=m[1].split(':').map(Number);t=p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1];s=s.slice(m[0].length)}
+    const v=s.match(/^<v ([^>]+)>(.*)$/);if(v){who=v[1];s=v[2].replace(/<\/v>/,'')}
+    const n=s.match(/^([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*(?: [\wÁÉÍÓÚÑáéíóúñ.]+){0,3}):\s+(.+)$/);if(n&&!who){who=n[1];s=n[2]}
+    out.push({id:uid(),t,who:who||'Participante',text:s,tag:''});t+=8;
+  });
+  return out;
+};
+const importText=txt=>{const ls=parseText(txt);if(!ls.length){toast('No encontré texto');return}const base=M.lines.length?Math.max(M.elapsed,M.lines[M.lines.length-1].t+5):0;if(base)ls.forEach(l=>l.t+=base);M.lines.push(...ls);M.elapsed=Math.max(M.elapsed,ls[ls.length-1].t);for(const l of ls)if(l.who!=='Participante'&&!M.people.some(p=>p.startsWith(l.who)))M.people.push(l.who);loadForm();save();toast(ls.length+' líneas agregadas')};
+$('#fFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)importText(await f.text());e.target.value=''});
+$('#bPaste').addEventListener('click',()=>{importText($('#fPaste').value);$('#fPaste').value=''});
+$('#bDemo').addEventListener('click',()=>{
+  Object.assign(M,{title:'Seguimiento de mantenimiento — Planta Norte',place:'Sala de juntas 2',agenda:'Avance de mantenimientos preventivos; falla del chiller 2; presupuesto de diciembre',people:['Laura Méndez (Gerente de operaciones)','Carlos Ruiz (Supervisor de mantenimiento)','Ana Torres (Compras)']});
+  importText(`[00:00:05] Laura: Buenos días, arrancamos con el avance de preventivos de noviembre.
+[00:00:20] Carlos: Cerramos 42 de 48 órdenes, quedan seis de aire acondicionado en el edificio B.
+[00:01:02] Laura: ¿Para cuándo quedan esas seis?
+[00:01:10] Carlos: Si llega el refrigerante, el viernes 18 las terminamos.
+[00:01:40] Ana: El refrigerante ya está pedido, el proveedor confirma entrega el miércoles 16.
+[00:02:30] Laura: Perfecto. Siguiente punto, el chiller 2.
+[00:02:45] Carlos: Tiene alta presión en el condensador; sospechamos incrustación. Propongo limpieza química.
+[00:03:20] Laura: De acuerdo, aprobamos la limpieza química del chiller 2. Carlos, ¿la programas?
+[00:03:30] Carlos: Sí, la programo para el sábado 19 en la mañana para no afectar producción.
+[00:04:10] Ana: Necesito la cotización del químico a más tardar el lunes 14 para meterla en el presupuesto.
+[00:05:00] Laura: Presupuesto de diciembre: vamos al 87 por ciento ejercido. No abran compras nuevas sin mi visto bueno.
+[00:05:40] Ana: Entendido, cualquier requisición nueva te la paso a ti primero.
+[00:06:15] Laura: Nos vemos el próximo jueves 22 a las 10 para cerrar el mes.`);
+  M.lines.forEach(l=>{if(/aprobamos/.test(l.text))l.tag='acuerdo';if(/programo|cotización/.test(l.text))l.tag='accion'});save();renderLive();
+});
+
+/* ---------- etapa 2 ---------- */
+const renderRev=()=>{
+  const opts=speakers();
+  $('#edit').innerHTML=M.lines.map((l,i)=>'<div class="ln" data-i="'+i+'"><time>'+fmt(l.t)+'</time><select aria-label="Quién habla" data-k="who">'+[...new Set([l.who,...opts])].map(n=>'<option'+(n===l.who?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><textarea rows="1" data-k="text" aria-label="Texto">'+esc(l.text)+'</textarea><button data-del aria-label="Borrar línea">×</button></div>').join('')||'<div class="empty">Sin líneas.</div>';
+  $('#checks').innerHTML=CHECKS.map(([k,t])=>'<label class="check"><input type="checkbox" data-c="'+k+'"'+(M.checks[k]?' checked':'')+'> '+esc(t)+'</label>').join('');
+  $('#fExtra').value=M.extra||'';$('#fAuto').checked=M.auto!==false;
+  updProg();renderTpl();fillRename();renderPlayer();findLines();
+};
+const updProg=()=>{
+  const n=CHECKS.filter(([k])=>M.checks[k]).length,all=n===CHECKS.length;
+  $('#prog').style.width=(n/CHECKS.length*100)+'%';
+  $('#waitTxt').textContent=all?'Revisión completa.':'Esperando la revisión de la junta… '+n+' de '+CHECKS.length+' puntos revisados.';
+  $('#spin').hidden=all;
+  return all;
+};
+$('#edit').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;M.lines[+r.dataset.i][e.target.dataset.k]=e.target.value;save()});
+$('#edit').addEventListener('change',e=>{if(e.target.dataset.k==='who')save()});
+$('#edit').addEventListener('click',e=>{if(e.target.closest('[data-del]')){M.lines.splice(+e.target.closest('[data-i]').dataset.i,1);save();renderRev()}});
+$('#bAddLn').addEventListener('click',()=>{const l=M.lines[M.lines.length-1];M.lines.push({id:uid(),t:l?l.t+5:0,who:'Participante',text:'',tag:''});renderRev();$('#edit').lastElementChild.querySelector('textarea').focus()});
+$('#checks').addEventListener('change',e=>{const k=e.target.dataset.c;if(!k)return;M.checks[k]=e.target.checked;save();if(updProg()&&$('#fAuto').checked)generate()});
+$('#fExtra').addEventListener('input',e=>{M.extra=e.target.value;save()});
+$('#fAuto').addEventListener('change',e=>{M.auto=e.target.checked;save()});
+$('#bApprove').addEventListener('click',()=>{CHECKS.forEach(([k])=>M.checks[k]=true);renderRev();generate()});
+$('#bBack').addEventListener('click',()=>setStage('rec'));
+$('#bForSkill').addEventListener('click',async()=>{const t='Junta: '+(M.title||'(sin título)')+'\nFecha: '+M.date+'\nLugar: '+(M.place||'')+'\nAsistentes: '+M.people.join('; ')+'\nOrden del día: '+M.agenda+'\n\n'+M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text+(l.tag?' <<'+(l.tag==='accion'?'TAREA':l.tag.toUpperCase())+'>>':'')).join('\n');try{await navigator.clipboard.writeText(t);toast('Copiada: pégala en Claude con el skill minuta-juntas')}catch{toast('No se pudo copiar')}});
+
+/* ---------- generar minuta ---------- */
+let busy=false,ctl=null;
+const prompt=()=>{
+  const tr=M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text+(l.tag?'  <<'+(l.tag==='accion'?'TAREA':l.tag.toUpperCase())+'>>':'')).join('\n');
+  return `Eres secretario de actas. Redacta en español la minuta formal de una junta a partir de su transcripción ya revisada. Usa solo lo que dice la transcripción; si un dato no aparece escribe "Por definir". Las líneas marcadas <<ACUERDO>> o <<TAREA>> son señaladas por el usuario y deben aparecer.
+
+Primero analiza cada tema y después saca los acuerdos. No repitas la misma información en dos secciones: el resumen es general, el análisis va por tema, los acuerdos son decisiones y las tareas son acciones concretas.
+
+Responde SOLO con JSON válido con esta forma:
+{"titulo":string,"objetivo":string,"resumen":string (2-3 frases cortas),"puntos":[{"tema":string,"analisis":[string] (2-4 ideas clave, una frase corta cada una),"estado":string (decidido, pendiente o informativo)}],"acuerdos":[string],"tareas":[{"tarea":string,"responsable":string,"fecha":string,"tema":string}],"pendientes":[string],"proxima":string}
+
+Datos:
+Título: ${M.title||'(sin título)'}
+Fecha: ${M.date}
+Lugar: ${M.place||'Por definir'}
+Asistentes: ${M.people.join('; ')||'(no capturados)'}
+Orden del día: ${M.agenda||'(no capturado)'}
+Duración: ${fmt(M.elapsed||(M.lines.at(-1)?.t||0))}
+${M.extra?'Indicaciones del usuario: '+M.extra+'\n':''}
+Transcripción:
+${tr}`;
+};
+const ptsOf=p=>Array.isArray(p.analisis)&&p.analisis.length?p.analisis:sents(p.discusion);
+const localMinuta=()=>{
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const STOP=new Set('para como esta este esto estos estas pero porque sobre entre desde hasta donde cuando tambien todos todas tiene tienen hacer hace vamos queda quedan seria solo cual cuales mismo misma ellos ellas nosotros usted ustedes vosotros vuestro vuestros vuestra vuestras algo nada muchas mucho poco bien bueno buenos buenas gracias entonces ahorita favor tengo tenemos estamos estan dias ahora tambien otra otro otros otras cada cosa cosas puede pueden hemos habia haber siempre nunca luego despues antes mientras aunque segun encima justo todo toda decir dice dicen digo verdad'.split(' '));
+  const words=s=>(norm(s).match(/[a-zñ]{5,}/g)||[]).filter(w=>!STOP.has(w));
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const end=s=>/[.!?]$/.test(s)?s:s+'.';
+  const lead=/^((sí|si(?=[,.:!])|ok|okay|perfecto|de acuerdo|entendido|bueno|claro|exacto|correcto|pues|oye|mira|entonces|y|pero|o sea|este|vale)[,.:!]?\s+)+/i;
+  const FILL=/^(siguiente punto|pasamos a|arrancamos|empezamos|buenos d[ií]as|buenas tardes|gracias|perfecto|muy bien|vamos all[aá])\b/i;
+  const CONN=/\s+(?=(?:y luego|pero|as[ií] que|entonces|adem[aá]s|porque|eso s[ií]|o sea|y ahora|ahora|despu[eé]s|por eso|por ejemplo|y encima|y aqu[ií]|y justo)\s)/i;
+  const MAXW=26;
+  // 1) unidades cortas: frases, y si son largas, cortes en conectores o cada ~22 palabras
+  const WEAK=/^(el|la|los|las|lo|un|una|unos|unas|de|del|al|a|en|con|sin|por|para|que|y|o|e|su|sus|mi|mis|se|le|les|me|te|nos|os|es|muy|m[aá]s|tan|como|cada|este|esta|ese|esa)$/i;
+  const BRK=/^(y|que|pero|porque|cuando|as[ií]|entonces|ahora|adem[aá]s|donde|aunque|mientras|despu[eé]s|luego)$/i;
+  const cut=w=>{const out=[];while(w.length>MAXW){let k=-1;
+      for(let i=Math.min(MAXW,w.length-6);i>=12;i--)if(BRK.test(w[i])){k=i;break}
+      if(k<0){k=Math.min(22,w.length-8);while(k>10&&WEAK.test(w[k-1]))k--}
+      out.push(w.splice(0,k).join(' '));if(BRK.test(w[0]))w.shift()}
+    out.push(w.join(' '));return out};
+  const chop=t=>{const out=[];
+    for(let s of t.replace(/¿[^?]*\?/g,' ').split(/(?<=[.!?;])\s+/)){
+      s=s.trim();if(!s)continue;
+      let parts=s.split(' ').length>MAXW?s.split(CONN):[s];
+      for(let p of parts)out.push(...cut(p.trim().split(/\s+/)))}
+    return out.map(x=>{x=x.replace(lead,'').replace(/[,;:]\s*$/,'').trim();const w=x.split(' ');while(w.length>4&&WEAK.test(w[w.length-1]))w.pop();return w.join(' ')}).filter(Boolean)};
+  let k=0;const U=[];
+  M.lines.forEach((l,li)=>{if(!l.text.trim()||l.text==='(momento marcado)')return;
+    for(const u of chop(l.text)){const nw=u.split(' ').length;if(nw<3||(nw<4&&!l.tag))continue;if(FILL.test(u)&&nw<8)continue;U.push({i:k++,li,t:l.t,tag:l.tag,tx:cap(u),w:words(u)})}});
+  // 2) relevancia: palabras frecuentes de la junta + datos + decisiones
+  const df={};for(const u of U)for(const w of new Set(u.w))df[w]=(df[w]||0)+1;
+  const DIA=/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(\s+\d{1,2})?\b|\b(antes del?|para el|a m[aá]s tardar(?: el)?)\s+\d{1,2}(\s+de\s+\w+)?|\b(ma[nñ]ana|la pr[oó]xima semana|esta semana|fin de mes)\b/i;
+  const RX={
+    acuerdo:/\b(acordamos|se acord[oó]|acuerdo es|aprob(amos|ado|ada|[oó])|autoriz(amos|ado|[oó])|se decidi[oó]|decidimos|quedamos en|queda en que|se define|definimos|de acuerdo,? (lo|la|se) )/i,
+    tarea:/\b(me encargo|te encargas|se encarga|programo|programamos|lo programo|enviar[eé]?|env[ií]o|mand(o|ar[eé]?)|entreg(o|ar[eé]?|amos)|necesito que|hay que|tenemos que|tienes que|se va a hacer|vamos a hacer|voy a|realizar|cotiz(ar|o)|solicitar|a m[aá]s tardar|lo reviso|lo hago|lo hacemos|queda pendiente de)/i,
+    pendiente:/\b(pendiente|falta(n)? (por|de)|en espera|no se ha|sin resolver|por definir|queda(n)? por|todav[ií]a no|a[uú]n no|depende de)/i,
+    proxima:/\b(nos vemos (el|la|en)|pr[oó]xima (reuni[oó]n|junta|sesi[oó]n)|siguiente (reuni[oó]n|junta)|volvemos a reunir)/i,
+    dato:/\d|por ciento|%|\$|pesos|millones/i,
+    habla:/\b(os|vosotros|vuestro|vuestra|ustedes|imaginad|f[ií]jate|mirad|ojo)\b/i
+  };
+  const score=u=>{const tf=u.w.reduce((a,w)=>a+(df[w]>1?Math.log(1+df[w]):0),0)/Math.max(3,u.w.length);
+    return (u.tag?4:0)+(RX.acuerdo.test(u.tx)?3:0)+(RX.tarea.test(u.tx)?1.5:0)+(RX.dato.test(u.tx)?1.5:0)+tf*2-(RX.habla.test(u.tx)?.8:0)+Math.min(u.w.length,10)/10};
+  U.forEach(u=>u.s=score(u));
+  // 3) temas: orden del día o bloques de la junta
+  let ag=M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean);const groups=new Map();
+  if(ag.length){const kw=ag.map(a=>new Set(words(a)));let cur=0;
+    const lt=M.lines.map(l=>{const ww=words(l.text);let best=-1,bs=0;kw.forEach((kk,j)=>{const s=ww.filter(x=>kk.has(x)||[...kk].some(y=>y.slice(0,5)===x.slice(0,5))).length;if(s>bs){bs=s;best=j}});return best});
+    const lc=lt.map(b=>b>=0?(cur=b):cur);
+    for(const u of U){const g=lc[u.li];(groups.get(g)||groups.set(g,[]).get(g)).push(u)}}
+  else{const VERB=/(ar|er|ir|ando|iendo|ado|ada|ados|adas|ido|ida|idos|amos|emos|imos|aron|ieron|aba|aban|ia|ian|ara|era|ira|aria|eria|iria|ndo)$/;
+    const VSTOP=new Set('llega llegan lleva llevan tiene tienen puede pueden sale salen viene vienen pasa pasan pide piden quiere dice sabe ponen hacen sigue mete meten cambia funciona funcionan prefiere encanta gusta queja quejan escribe responde busca saca convierte'.split(' '));
+    const caps={};for(const l of M.lines)for(const m of l.text.matchAll(/(?<![.!?]\s)(?<!^)\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ]{3,})/g)){const k=norm(m[1]);caps[k]=m[1]}
+    {const low=new Set();for(const l of M.lines)for(const m of l.text.matchAll(/\b([a-záéíóúñ]{4,})/g))low.add(norm(m[1]));for(const k in caps)if(low.has(k))delete caps[k]}
+    const n=Math.max(1,Math.min(4,Math.round(U.length/14)));const size=Math.ceil(U.length/n)||1;
+    for(let j=0;j<n;j++){const part=U.slice(j*size,(j+1)*size);if(!part.length)continue;
+      const f={};for(const u of part)for(const w of u.w){if(VSTOP.has(w)||(VERB.test(w)&&(!caps[w]||/(ar|er|ir)$/.test(w))))continue;f[w]=(f[w]||0)+(caps[w]?1.6:1)*(df[w]>1?1:.4)/Math.sqrt(df[w])}
+      const top=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>caps[e[0]]||e[0]);
+      ag.push(top.length?cap(top.join(' y ')):'Tema '+(j+1));groups.set(ag.length-1,part)}}
+  const used=new Set();const take=u=>{used.add(u.i);return u};
+  // 4) acuerdos, tareas, pendientes y próxima reunión (cada frase una sola vez)
+  const prox=U.filter(u=>RX.proxima.test(u.tx)).pop();if(prox)used.add(prox.i);
+  const acU=U.filter(u=>!used.has(u.i)&&(u.tag==='acuerdo'||(!u.tag&&RX.acuerdo.test(u.tx)))).map(take);
+  const taU=U.filter(u=>!used.has(u.i)&&(u.tag==='accion'||(!u.tag&&RX.tarea.test(u.tx)&&!/\bno (hay|tenemos|tienes) que\b/i.test(u.tx)&&(DIA.test(u.tx)||/\b(me encargo|programo|a m[aá]s tardar|hay que|tenemos que|necesito que)\b/i.test(u.tx))))).map(take);
+  const peU=U.filter(u=>!used.has(u.i)&&RX.pendiente.test(u.tx)).slice(0,4).map(take);
+  // 5) análisis por tema: 2-3 ideas clave sin repetir
+  const puntos=ag.map((t,j)=>{const g=(groups.get(j)||[]).filter(u=>!used.has(u.i));
+    const key=[...g].sort((a,b)=>b.s-a.s).slice(0,3).sort((a,b)=>a.i-b.i).map(take);
+    const analisis=key.length?key.map(u=>end(u.tx)):['Se resolvió directamente con los acuerdos y acciones siguientes.'];
+    const ac=acU.filter(u=>(groups.get(j)||[]).some(x=>x.i===u.i)).length;
+    const estado=ac?'Se llegó a un acuerdo.':(groups.get(j)||[]).some(u=>RX.pendiente.test(u.tx))?'Quedó pendiente.':'Tema informativo.';
+    return{tema:cap(t),analisis,estado,discusion:analisis.join(' ')}});
+  // 6) resumen corto: duración, temas y conclusiones (sin repetir frases)
+  const cnt=(n,a,b)=>n+' '+(n===1?a:b);
+  const dur=M.elapsed||(M.lines.at(-1)?.t||0);const min=Math.max(1,Math.round(dur/60));
+  const temas=ag.map(cap);const tl=temas.length>3?cnt(temas.length,'tema','temas')+', principalmente '+temas.slice(0,2).join(' y '):temas.length>1?temas.slice(0,-1).join(', ')+' y '+temas.at(-1):temas[0];
+  const resumen='Junta de '+min+' min en la que se '+(temas.length===1||temas.length>3?'trató':'trataron')+(temas.length>3?' de ':' ')+tl+'. '+
+    (acU.length&&taU.length?'Se '+(acU.length===1?'tomó ':'tomaron ')+cnt(acU.length,'acuerdo','acuerdos')+' y se '+(taU.length===1?'definió ':'definieron ')+cnt(taU.length,'acción','acciones')+'.':acU.length?'Se '+(acU.length===1?'tomó ':'tomaron ')+cnt(acU.length,'acuerdo','acuerdos')+'.':taU.length?'No se tomaron acuerdos formales; se '+(taU.length===1?'definió ':'definieron ')+cnt(taU.length,'acción','acciones')+'.':'No se registraron acuerdos ni acciones concretas; la junta fue principalmente informativa.')+
+    (peU.length?' Quedan '+cnt(peU.length,'asunto','asuntos')+' por resolver.':'');
+  const fecha=u=>{const m=u.tx.match(DIA);return m?cap(m[0].replace(/^(antes del?|para el|a m[aá]s tardar(?: el)?)\s+/i,'')):'Por definir'};
+  return{titulo:M.title||'Minuta de junta',
+    objetivo:M.agenda.trim()?'Tratar: '+M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean).join('; ')+'.':'Dar seguimiento a: '+temas.join('; ')+'.',
+    resumen,puntos,
+    acuerdos:acU.map(u=>end(u.tx)),
+    tareas:taU.map(u=>({tarea:end(u.tx),responsable:'Por definir',fecha:fecha(u),tema:ag[[...groups].find(([,g])=>g.some(x=>x.i===u.i))?.[0]??0]})),
+    pendientes:peU.map(u=>end(u.tx)),
+    proxima:prox?end(prox.tx):'Por definir',
+    sinIA:true};
+};
+
+
+
+
+
+
+const generate=async()=>{
+  if(busy)return;
+  if(!M.lines.some(l=>l.text.trim())){toast('La transcripción está vacía');return}
+  if(!ai()){setMinuta(localMinuta());save();setStage('min');toast('Minuta lista (automática, sin IA)');return}
+  busy=true;$('#bApprove').disabled=true;$('#spin').hidden=false;$('#waitTxt').textContent='Revisión aprobada. Redactando la minuta…';
+  ctl=new AbortController();
+  try{
+    let v;
+    const r=await sample(prompt(),{signal:ctl.signal,modelTier:'default',onText:({text})=>{$('#waitTxt').textContent='Redactando la minuta… '+Math.round(text.length/1000*10)/10+' k caracteres'}});
+    const m=r.text.match(/\{[\s\S]*\}/);v=JSON.parse(m?m[0]:r.text);
+    setMinuta(v);save();setStage('min');toast('Minuta lista');
+  }catch(e){
+    $('#waitTxt').textContent=e&&e.code==='rate_limited'?'Demasiadas solicitudes; espera un minuto e intenta de nuevo.':e&&e.code==='not_granted'?'No se dio permiso para usar Claude.':'No se pudo redactar la minuta. Intenta de nuevo.';
+    $('#spin').hidden=true;
+  }finally{busy=false;$('#bApprove').disabled=false}
+};
+
+/* ---------- etapa 3 ---------- */
+const arr=a=>Array.isArray(a)?a:[];
+const renderMin=()=>{
+  const n=M.minuta;if(!n){$('#doc').innerHTML='<div class="empty">Todavía no hay minuta. Aprueba la revisión para generarla.</div>';return}
+  const acc=getAcc();
+  const d=M.date?new Date(M.date+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+  $('#doc').innerHTML=
+   '<h1>'+esc(n.titulo||M.title||'Minuta de junta')+'</h1>'+
+   '<div class="sub">'+esc(d)+(M.place?' · '+esc(M.place):'')+' · Duración '+esc(fmt(M.elapsed||(M.lines.at(-1)?.t||0)))+'</div>'+
+   (n.sinIA?'<p class="note">Minuta automática sin IA, tomada de la transcripción. Revisa la redacción; para la versión completa usa “Copiar transcripción para el asistente”.</p>':'')+
+   '<div class="kpis"><div><strong>'+arr(n.acuerdos).length+'</strong><span>acuerdos</span></div><div><strong>'+acc.length+'</strong><span>acciones</span></div><div><strong>'+acc.filter(a=>a.estatus==='Cumplida').length+'</strong><span>cumplidas</span></div></div>'+
+   '<h2>Objetivo</h2><p>'+esc(n.objetivo)+'</p>'+
+   '<h2>Asistentes</h2><ul>'+(M.people.map(p=>'<li>'+esc(p)+'</li>').join('')||'<li>Por definir</li>')+'</ul>'+
+   '<h2>Resumen</h2><p>'+esc(n.resumen)+'</p>'+
+   '<h2>Análisis por tema</h2>'+arr(n.puntos).map(p=>'<h3 style="font-size:17px;margin:14px 0 4px">'+esc(p.tema)+'</h3><ul>'+ptsOf(p).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(p.estado?'<p class="note" style="margin:4px 0 0">'+esc(p.estado)+'</p>':'')).join('')+
+   '<h2>Acuerdos</h2><ol>'+(arr(n.acuerdos).map(a=>'<li>'+esc(a)+'</li>').join('')||'<li>Sin acuerdos registrados</li>')+'</ol>'+
+   '<h2>Acciones acordadas y seguimiento</h2><div class="scroll"><table class="stack"><thead><tr><th>Acción</th><th>Compromiso</th><th>Observaciones</th><th>Estatus</th><th>Seguimiento</th></tr></thead><tbody>'+
+     (acc.map(a=>'<tr><td><strong>'+esc(a.accion)+'</strong></td><td>'+esc(a.compromiso)+'</td><td>'+lines(a.obs).map(esc).join('<br>')+'</td><td><span class="pill s'+ESTATUS.indexOf(a.estatus)+'">'+esc(a.estatus)+'</span></td><td>'+esc(a.seg||'')+'</td></tr>').join('')||'<tr><td colspan="5">Sin acciones</td></tr>')+'</tbody></table></div>'+
+   (arr(n.pendientes).length?'<h2>Pendientes</h2><ul>'+arr(n.pendientes).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>':'')+
+   '<h2>Próxima reunión</h2><p>'+esc(n.proxima||'Por definir')+'</p>'+
+   '<h2>Firmas</h2><div class="kpis">'+(M.people.slice(0,6).map(p=>'<div style="background:none;border-top:1px solid var(--line);border-radius:0;padding-top:30px"><span>'+esc(p)+'</span></div>').join(''))+'</div>';
+};
+const toMd=()=>{const n=M.minuta||{};return['# '+(n.titulo||M.title),'',`**Fecha:** ${M.date}  `,`**Lugar:** ${M.place||'Por definir'}  `,`**Duración:** ${fmt(M.elapsed)}`,'','## Objetivo',n.objetivo||'','','## Asistentes',...M.people.map(p=>'- '+p),'','## Resumen',n.resumen||'','','## Análisis por tema',...arr(n.puntos).flatMap(p=>['### '+p.tema,...ptsOf(p).map(x=>'- '+x),...(p.estado?['*'+p.estado+'*']:[]),'']),'','## Acuerdos',...arr(n.acuerdos).map((a,i)=>`${i+1}. ${a}`),'','## Acciones acordadas y seguimiento','| Acción | Compromiso | Observaciones | Estatus | Seguimiento |','|---|---|---|---|---|',...getAcc().map(a=>`| ${a.accion} | ${a.compromiso} | ${lines(a.obs).join('; ')} | ${a.estatus} | ${a.seg||''} |`),'',...(arr(n.pendientes).length?['## Pendientes',...arr(n.pendientes).map(a=>'- '+a),'']:[]),'## Próxima reunión',n.proxima||'Por definir'].join('\n')};
+const fname=(ext,pre='Minuta')=>(pre+' - '+(M.title||'junta')+' - '+M.date.split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.'+ext;
+$('#bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(toMd());toast('Minuta copiada')}catch{toast('No se pudo copiar')}});
+const dl=async(ext,data,type,pre)=>{if(!downloads){try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob&&!type?data:new Blob([data],{type:type||(ext==='md'?'text/markdown':'application/msword')}));a.download=fname(ext,pre);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch{toast('No se pudo descargar; usa Copiar')}return}try{await downloads.save({filename:fname(ext,pre),data});}catch{toast('Descarga cancelada')}};
+$('#bMd').addEventListener('click',()=>dl('md',toMd()));
+$('#bDoc').addEventListener('click',()=>dl('doc','<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:20pt}h2{font-size:13pt;color:#008a50;border-bottom:1px solid #00a862}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left}.kpis{display:none}</style></head><body>'+$('#doc').innerHTML+'</body></html>'));
+$('#bRegen').addEventListener('click',()=>{setStage('rev');generate()});
+$('#bToRev').addEventListener('click',()=>setStage('rev'));
+
+
+/* ---------- datos de la plantilla BESCO ---------- */
+const tplDef=()=>({numero:'01',horario:'',lider:'',elabora:'',contrato:'GNP',asignado:'GRUPO BESCO'});
+const asisFromPeople=()=>M.people.map(p=>{const m=p.match(/^([^(,]+)[(,]\s*([^),]+)\)?\s*,?\s*(.*)$/);return m?{nombre:m[1].trim(),puesto:m[2].trim(),empresa:(m[3]||'').trim()}:{nombre:p.trim(),puesto:'',empresa:''}});
+const ensureTpl=()=>{M.tpl={...tplDef(),...(M.tpl||{})};if(!M.tpl.horario&&M.startAt){const d=new Date(M.startAt);M.tpl.horario=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'HRS'}
+  if(!Array.isArray(M.asis))M.asis=[];
+  for(const a of asisFromPeople())if(!M.asis.some(x=>x.nombre.toLowerCase()===a.nombre.toLowerCase()))M.asis.push(a);};
+const renderTpl=()=>{ensureTpl();
+  document.querySelectorAll('[data-tp]').forEach(e=>e.value=M.tpl[e.dataset.tp]||'');
+  $('#asis').innerHTML=M.asis.map((a,i)=>'<div class="asr" data-a="'+i+'"><input data-f="nombre" placeholder="Nombre" aria-label="Nombre" value="'+esc(a.nombre)+'"><input data-f="puesto" placeholder="Puesto" aria-label="Puesto" value="'+esc(a.puesto)+'"><input data-f="empresa" placeholder="Empresa" aria-label="Empresa" value="'+esc(a.empresa)+'"><button data-del aria-label="Quitar asistente">×</button></div>').join('')||'<div class="empty" style="padding:10px">Sin asistentes. Agrégalos aquí o te los pediré al crear el PDF.</div>';
+};
+document.querySelectorAll('[data-tp]').forEach(e=>e.addEventListener('input',()=>{ensureTpl();M.tpl[e.dataset.tp]=e.value;save()}));
+$('#asis').addEventListener('input',e=>{const r=e.target.closest('[data-a]');if(!r)return;M.asis[+r.dataset.a][e.target.dataset.f]=e.target.value;save()});
+$('#asis').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;const i=+e.target.closest('[data-a]').dataset.a;const n=M.asis[i].nombre;M.asis.splice(i,1);M.people=M.people.filter(p=>!p.startsWith(n));save();renderTpl()});
+$('#bAddAs').addEventListener('click',()=>{ensureTpl();M.asis.push({nombre:'',puesto:'',empresa:''});renderTpl();$('#asis').lastElementChild.querySelector('input').focus()});
+
+/* ---------- PDF con la plantilla ---------- */
+const LOGO='data:image/jpeg;base64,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q4rhrTSr29kCQwMSfXivZPh54EGmH7bcjdcMMZI+6PQVlW+p4ajyq0pFw9vVqc2yPOPHFq8WrtIR1PNYmjapLo2sWuowgF4HDAevrXtfjnwab+NpYEywHavGL7RLyylZXiYYPpU5fjqfsvYVtB4rDz5/aQPpDQvGuha7ZJNb6hAkhHzwyuEdT6YNc38Q/F+k2mmvbxXUU9ywwscThj+OOleCeVKD9xs/SpYbK5uH2xwuxPtTWW4ZS53U93toDxVZx5eXUhdi7sx6scmvcfhLpL6VoM9/Ou17k7gD2UdK5Dwf8PJ767juL9P3anITHB+teneJL2LQdCMMWFO3aAKjMsdCpH2NLYrC4aUX7SZwXjTVzqOrGJWzHEf1rmaWWRnZ5HJLEkk1HGWZAzcE9q8haHaOZgqkmjPGTxT2tppYfMSMsinmtfRvDVzrSyfIyxqO460rhYxQQwyDkV0fgzTZr3X4JUd40hYMWXr9KoR+Fr+G/NokZKFuCe1eweF/D8WkWKDaN+Mk+ppN6DSOhXoKWiipKCiiigAooooA5vxN4cj1m1ZSPmxXDWHw4isLhrx4yZVUhfT64r12msisMEUmk9yozlG/K7XPmzVfB2oXetyFUYI7dducV6b4Q8G/2H4cni3GSWY72ZlwemMV6B9it927ylz64qYIoXAAxUqnFPmS1OieNrzpKjKXurpofNuueD7+41txFHtLtySDivZvh7oDeHvDUdpIytIWLuwGMk/5FdI2n2zvvaJd3rirCIqDCjAoVOKlzLcU8ZWnRVGT91DutZN/4fstRbdPGGPuK1qKs5jDtfC2nWh/dwr+VQX/AIN0y+JLwrn6V0dFAHHwfD7SoZA/lKfwrpLPTbeyQLDGq49BVyigAqpd6bbXqFZo1bPqKt0UAclc+AdKuGLeUoz7VHD8PdKifd5SmuxooAzrHRrOwUCGJRj2rQwMYxS0UAUL3SLS+UiaJTn2rAuPh/pUzZ8pR+FddRQBxsXw70qNsmMH8K3LDw9YWGPKhUEd8VrUUAIAFGAMCmSwxzKVdQQfWpKKAOdvvB2mXrFmhUE+1Zo+HOlB8+WK7SigDCsPCmnWBBjhXI9q20jWNQqgAU6igBrIrjDAEVkX3hrT77PmQrk+1bNFAHGSfDrSnfPlrV6y8FaXZsCsKkj2rpaKAIIraK2jxEgGPQV5n45sNS1C5UQxsyqeB2r1Oo2hjY/MgP4UAeGxeF72OzaaeI7scLisy10m/ubryFt2XnG4jivoN7SF12tGMfSok0y0jbcsKg/Sndisc7oXhS3h0aKCZAzYyxx1Nb1jpUFgm2NABV4AKMClpDK32C383zPLG71xVkDAwKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z';
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)});
+const libs=async()=>{if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');if(!window.jspdf.jsPDF.API.autoTable)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')};
+const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const fechaLarga=()=>{const m=(M.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+' de '+MES[+m[2]-1]+' de '+m[1]:'Por definir'};
+const sents=t=>String(t||'').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>3);
+const accionesDe=n=>{
+  const nk=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-zñ]{5,}/g)||[];
+  const temas=arr(n.puntos).map(p=>({accion:p.tema,obs:[],kw:new Set(nk(p.tema+' '+ptsOf(p).join(' ')))}));
+  for(const t of arr(n.tareas)){const txt=String(t.tarea).replace(/\.$/,'')+(t.fecha&&t.fecha!=='Por definir'?' ('+t.fecha+')':'')+(t.responsable&&t.responsable!=='Por definir'?' · '+t.responsable:'');
+    let row=temas.find(r=>t.tema&&r.accion.toLowerCase()===String(t.tema).toLowerCase());
+    if(!row&&temas.length){const w=nk(t.tarea);row=temas.map(r=>({r,s:w.filter(x=>r.kw.has(x)).length})).sort((a,b)=>b.s-a.s)[0].r}
+    if(!row){row={accion:'Acciones de la junta',obs:[],kw:new Set()};temas.push(row)}
+    row.obs.push(txt)}
+  const rows=temas.filter(r=>r.obs.length).map(r=>({accion:r.accion,contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:'POR EVENTO',obs:r.obs}));
+  return rows.length?rows:[{accion:'Seguimiento general',contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:'GENERAL',obs:['No se acordaron acciones concretas en la junta.']}];
+};
+
+const buildPdf=async()=>{
+  await libs();ensureTpl();
+  const n=M.minuta||{};const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'letter'});
+  const AZ=[11,106,159],LN=[61,111,178],BG=[236,234,225],TX=[64,64,64];
+  const nombre=(M.title||n.titulo||'Junta').trim(),fl=fechaLarga();
+  doc.setProperties({title:nombre+' - '+fl,subject:'Minuta de reunión',author:M.tpl.elabora||''});
+  // encabezado
+  try{doc.addImage(LOGO,'JPEG',40,48,140,59)}catch{}
+  const bx=200,bw=372,rh=13;let y=40;
+  doc.setFillColor(...AZ);doc.rect(bx,y,bw,16,'F');y+=16;
+  const rows=[['Nombre de la reunión:',nombre.toUpperCase(),1],['Lugar:',M.place||'Por definir'],['Número de Minuta:',M.tpl.numero||'01'],['Fecha (dd/mm/aaaa):',fl,1],['Horario:',M.tpl.horario||'Por definir'],['Líder de reunión:',M.tpl.lider||'Por definir']];
+  doc.setFillColor(...BG);doc.rect(bx,y,bw,rh*rows.length+2,'F');
+  doc.setTextColor(0);
+  rows.forEach(([l,v,b],i)=>{const yy=y+rh*i+10;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(l,bx+150,yy,{align:'right'});doc.setFont('helvetica',b?'bold':'normal');let fs=9;doc.setFontSize(fs);while(doc.getTextWidth(String(v))>bw-160&&fs>6){fs-=.5;doc.setFontSize(fs)}doc.text(String(v),bx+156,yy)});
+  doc.setDrawColor(...LN);doc.setLineWidth(.8);doc.line(bx,y+rh*3+1,bx+bw,y+rh*3+1);
+  y+=rh*rows.length+2;doc.line(bx,y,bx+bw,y);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...AZ);doc.text('Quién elabora la minuta:',bx+150,y+10,{align:'right'});
+  doc.setFont('helvetica','normal');doc.text(M.tpl.elabora||'Por definir',bx+156,y+10);y+=rh+1;doc.setLineWidth(1);doc.line(bx,y,bx+bw,y);
+  // políticas
+  y+=16;doc.setTextColor(0);doc.setFontSize(7.5);doc.text('Políticas de minutas de reunión:',40,y);
+  ['Publicar dentro de las siguientes 24 horas del fin de la reunión','Enviar minutas vía e-mail a todos los interesados','Revisar cumplimiento y / o avance de las acciones acordadas en la siguiente reunión'].forEach((t,i)=>doc.text('•   '+t,54,y+9*(i+1)));
+  y+=34;
+  const base={margin:{left:40,right:40,bottom:50},styles:{font:'helvetica',fontSize:9,textColor:TX,cellPadding:{top:3,bottom:3,left:8,right:6},lineColor:LN,lineWidth:.6},headStyles:{fillColor:AZ,textColor:255,fontStyle:'bold',fontSize:10,cellPadding:6}};
+  const cap1=t=>{t=String(t);return t.charAt(0).toUpperCase()+t.slice(1)};
+  const room=need=>{if(y>770-need){doc.addPage();y=40}};
+  const plain={...base.styles,lineWidth:0};
+  const lista=(titulo,items,extraTop=10)=>{room(60);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[[titulo]],body:(items.length?items:['Por definir']).map(t=>[typeof t==='string'?'•   '+cap1(t):t])});y=doc.lastAutoTable.finalY+extraTop};
+  const objetivos=(M.agenda.trim()?M.agenda.split(/[;\n]/):[]).map(x=>x.trim()).filter(Boolean);
+  lista('1.     Objetivo(s) de reunión',n.objetivo?[String(n.objetivo).replace(/^Tratar:\s*/,'')]:objetivos,14);
+  // asistentes
+  room(90);const W2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:9,cellPadding:4};
+  doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'Asistentes',colSpan:4}],[{content:'Nombre',styles:W2},{content:'Puesto',styles:W2},{content:'Empresa',styles:W2},{content:'Firma',styles:W2}]],
+    body:(M.asis.filter(a=>a.nombre.trim()).length?M.asis.filter(a=>a.nombre.trim()):[{nombre:'',puesto:'',empresa:''}]).map((a,i)=>[(a.nombre?(i+1)+'.   '+a.nombre:''),a.puesto,a.empresa,'']),
+    columnStyles:{0:{cellWidth:160},1:{cellWidth:128},2:{cellWidth:96}},bodyStyles:{minCellHeight:26}});
+  y=doc.lastAutoTable.finalY+14;
+  lista('2.     Agenda de reunión',objetivos.length?objetivos:(n.puntos||[]).map(p=>p.tema),14);
+  const notas=[];
+  const B=t=>({content:t,styles:{fontStyle:'bold',textColor:0,cellPadding:{top:7,bottom:2,left:8,right:6}}});
+  if(n.resumen){notas.push(B('Resumen'));notas.push(n.resumen)}
+  if(arr(n.puntos).length){notas.push(B('Análisis por tema'));for(const p of n.puntos){notas.push({content:'•   '+cap1(p.tema)+(p.estado?'  ('+p.estado.replace(/\.$/,'').toLowerCase()+')':''),styles:{fontStyle:'bold'}});for(const x of ptsOf(p))notas.push({content:'–  '+x,styles:{cellPadding:{top:1.5,bottom:1.5,left:24,right:6}}})}}
+  notas.push(B('Acuerdos'));if(arr(n.acuerdos).length)n.acuerdos.forEach((a,i)=>notas.push((i+1)+'.  '+a));else notas.push('No se registraron acuerdos.');
+  if((n.pendientes||[]).length){notas.push(B('Asuntos por resolver'));for(const p of n.pendientes)notas.push('•   '+p)}
+  notas.push(B('Próxima reunión'));notas.push(n.proxima||'Por definir');
+  room(80);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[['3.     Notas de reunión, decisiones y asuntos por resolver']],body:notas.map(x=>[x])});
+  y=doc.lastAutoTable.finalY+14;
+  // acciones
+  room(110);const H2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:7.5,cellPadding:3};
+  doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'4.     Acciones acordadas',colSpan:6}],['ACCIÓN','CONTRATO','ASIGNADO','COMPROMISO','OBSERVACIONES','SEGUIMIENTO'].map(h=>({content:h,styles:H2}))],
+    body:getAcc().map(a=>[{content:'•  '+cap1(a.accion),styles:{fontStyle:'bold'}},a.contrato,a.asignado,a.compromiso,lines(a.obs).map(o=>'-'+o).join('\n'),{content:(a.estatus||'Pendiente').toUpperCase()+(a.seg?'\n'+a.seg:''),styles:{textColor:a.estatus==='Cumplida'?[0,122,70]:a.estatus==='En proceso'?[150,90,0]:0}}]),
+    columnStyles:{0:{cellWidth:90,valign:'middle'},1:{cellWidth:48,valign:'middle',fontSize:7.5,cellPadding:{left:4,right:3,top:3,bottom:3}},2:{cellWidth:54,valign:'middle',fontSize:7.5,cellPadding:{left:4,right:3,top:3,bottom:3}},3:{cellWidth:68,valign:'middle',fontSize:7.5,cellPadding:{left:4,right:3,top:3,bottom:3}},4:{fontSize:8,textColor:0},5:{cellWidth:104,fontSize:8}}});
+  // pie
+  const tp=doc.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(0);doc.text('Página '+i+' de '+tp,40,770)}
+  return doc.output('blob');
+};
+const savePdf=async()=>{
+  const b=$('#bPdf');b.disabled=true;const old=b.textContent;b.textContent='Creando PDF…';
+  try{
+    const blob=await buildPdf();const name=fname('pdf');let done=false;
+    if(downloads){try{await downloads.save({filename:name,data:blob});done=true}catch{}}
+    if(!done){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    toast('PDF listo: '+name);
+  }catch(e){toast(e&&e.message==='lib'?'No se pudo cargar el generador de PDF; revisa tu conexión':'No se pudo crear el PDF')}
+  finally{b.disabled=false;b.textContent=old}
+};
+$('#bPdf').addEventListener('click',()=>{ensureTpl();if(!M.asis.some(a=>a.nombre.trim())){$('#fAsisTxt').value='';$('#dAsis').showModal();return}savePdf()});
+$('#bAsisOk').addEventListener('click',()=>{ensureTpl();for(const ln of $('#fAsisTxt').value.split('\n')){const p=ln.split(/[,;\t]/).map(x=>x.trim());if(p[0])M.asis.push({nombre:p[0],puesto:p[1]||'',empresa:p[2]||''})}save();renderTpl();$('#dAsis').close();savePdf()});
+$('#bAsisSkip').addEventListener('click',()=>{$('#dAsis').close();savePdf()});
+$('#bAsisCancel').addEventListener('click',()=>$('#dAsis').close());
+
+
+/* ---------- edición y seguimiento ---------- */
+const ESTATUS=['Pendiente','En proceso','Cumplida','Cancelada'];
+const COMPROM=['POR EVENTO','PERMANENTE','GENERAL'];
+const getAcc=()=>{const n=M.minuta;if(!n)return[];ensureTpl();
+  if(!Array.isArray(n.acciones))n.acciones=accionesDe(n).map(a=>({accion:a.accion,contrato:a.contrato,asignado:a.asignado,compromiso:a.compromiso,obs:a.obs.join('\n'),estatus:'Pendiente',seg:''}));
+  return n.acciones};
+const setMinuta=v=>{const old=M.minuta;M.minuta={...v,generada:Date.now()};
+  if(old&&old.accEdit&&Array.isArray(old.acciones)){M.minuta.acciones=old.acciones;M.minuta.accEdit=true}};
+let editing=false;
+const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const opt=(list,v)=>list.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('');
+const renderEd=async()=>{const n=M.minuta;if(!n)return;const acc=getAcc();
+  const prev=(await listAll()).filter(m=>m.id!==M.id&&m.minuta&&Array.isArray(m.minuta.acciones)&&m.minuta.acciones.some(a=>a.estatus!=='Cumplida'&&a.estatus!=='Cancelada'));
+  $('#edMin').innerHTML=
+  '<h2>Editar minuta</h2>'+
+  '<label for="eObj">Objetivo</label><textarea id="eObj" rows="2" data-m="objetivo">'+esc(n.objetivo)+'</textarea>'+
+  '<label for="eRes">Resumen</label><textarea id="eRes" rows="5" data-m="resumen">'+esc(n.resumen)+'</textarea>'+
+  '<h3>Análisis por tema (una idea por línea)</h3><div id="ePts">'+arr(n.puntos).map((p,i)=>'<div class="edrow" data-p="'+i+'"><input data-k="tema" aria-label="Tema" value="'+esc(p.tema)+'"><textarea data-k="analisis" rows="3" aria-label="Análisis, una idea por línea">'+esc(ptsOf(p).join('\n'))+'</textarea><button data-delp aria-label="Quitar tema">×</button></div>').join('')+'</div>'+
+  '<button data-addp>Agregar tema</button>'+
+  '<label for="eAcu">Acuerdos (uno por línea)</label><textarea id="eAcu" rows="4" data-ml="acuerdos">'+esc(arr(n.acuerdos).join('\n'))+'</textarea>'+
+  '<label for="ePen">Asuntos por resolver (uno por línea)</label><textarea id="ePen" rows="3" data-ml="pendientes">'+esc(arr(n.pendientes).join('\n'))+'</textarea>'+
+  '<label for="ePro">Próxima reunión</label><input id="ePro" data-m="proxima" value="'+esc(n.proxima||'')+'">'+
+  '<h2 style="margin-top:28px">Acciones acordadas y seguimiento</h2>'+
+  '<p class="note" style="margin-top:0">Anota aquí el avance de cada acción. Sale en el PDF en la columna Seguimiento.</p>'+
+  '<div id="eAcc">'+acc.map((a,i)=>'<div class="accard" data-a="'+i+'">'+
+    '<div class="w"><label>Acción</label><input data-k="accion" value="'+esc(a.accion)+'"></div>'+
+    '<div><label>Contrato</label><input data-k="contrato" value="'+esc(a.contrato)+'"></div>'+
+    '<div><label>Asignado</label><input data-k="asignado" value="'+esc(a.asignado)+'"></div>'+
+    '<div><label>Compromiso</label><select data-k="compromiso">'+opt(COMPROM,a.compromiso)+'</select></div>'+
+    '<div><label>Estatus</label><select data-k="estatus" class="st-'+ESTATUS.indexOf(a.estatus)+'">'+opt(ESTATUS,a.estatus)+'</select></div>'+
+    '<div class="w"><label>Observaciones (una por línea)</label><textarea data-k="obs" rows="3">'+esc(a.obs)+'</textarea></div>'+
+    '<div class="w"><label>Seguimiento: avance, fecha y comentarios</label><textarea data-k="seg" rows="2" placeholder="Ej. 18/12: se recibió el refrigerante, faltan 2 órdenes">'+esc(a.seg)+'</textarea></div>'+
+    '<div class="w" style="text-align:end"><button data-dela>Quitar acción</button></div></div>').join('')+'</div>'+
+  '<div class="row"><button data-adda>Agregar acción</button>'+
+  (prev.length?'<select id="ePrev" style="width:auto;flex:1" aria-label="Junta anterior"><option value="">Traer acciones abiertas de una junta anterior…</option>'+prev.map(m=>'<option value="'+esc(m.id)+'">'+esc((m.title||'Junta')+' · '+m.date)+'</option>').join('')+'</select>':'')+'</div>'+
+  '<div class="row" style="justify-content:flex-end;margin-top:20px"><button class="pri" data-done>Listo, ver minuta</button></div>';
+  $('#ePrev')&&($('#ePrev').onchange=e=>{const m=prev.find(x=>x.id===e.target.value);if(!m)return;
+    const open=m.minuta.acciones.filter(a=>a.estatus!=='Cumplida'&&a.estatus!=='Cancelada');
+    for(const a of open)acc.push({...a,accion:a.accion+' (de junta del '+m.date.split('-').reverse().join('/')+')'});
+    n.accEdit=true;save();renderEd();toast(open.length+' acciones traídas para seguimiento')});
+};
+const setEditing=v=>{if(!v){showTab('doc');return}editing=true;$('#edMin').hidden=false;['#doc','#mapBox','#askBox'].forEach(x=>$(x).hidden=true);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected','false'));$('#bEdit').textContent='Ver minuta';renderEd()};
+$('#bEdit').addEventListener('click',()=>setEditing(!editing));
+
+/* ---------- audio de la junta (IndexedDB) ---------- */
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('minutero-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('aud');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const audGet=async id=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('aud').objectStore('aud').get(id);q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}catch{return[]}};
+const audSet=async(id,v)=>{try{const d=await idb();await new Promise(ok=>{const t=d.transaction('aud','readwrite');t.objectStore('aud').put(v,id);t.oncomplete=ok;t.onerror=ok})}catch{}};
+let mrec=null,mstream=null,mchunks=[],mstart=0;
+const aiOn=()=>{try{return localStorage.getItem('minutero.ia')!=='0'}catch{return true}};
+const ai=()=>!!sample&&aiOn();
+const audioOn=()=>{try{return localStorage.getItem('minutero.audio')!=='0'}catch{return true}};
+const startAudio=async()=>{
+  if(!audioOn()||!navigator.mediaDevices||!window.MediaRecorder)return;
+  try{mstream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    mrec=new MediaRecorder(mstream,mime?{mimeType:mime}:{});mchunks=[];mstart=M.elapsed;const id=M.id;
+    mrec.ondataavailable=e=>{if(e.data&&e.data.size)mchunks.push(e.data)};
+    mrec.onstop=async()=>{const blob=new Blob(mchunks,{type:mrec.mimeType||'audio/webm'});mstream.getTracks().forEach(t=>t.stop());mrec=null;
+      if(blob.size){const segs=await audGet(id);segs.push({start:mstart,blob});await audSet(id,segs);if(M.id===id)M.hasAudio=true;save()}};
+    mrec.start(1000);
+  }catch{}
+};
+const stopAudio=()=>{try{if(mrec&&mrec.state!=='inactive')mrec.stop()}catch{}};
+const segFor=(segs,t)=>{let s=segs[0];for(const x of segs)if(x.start<=t+.5)s=x;return s};
+let audUrl=null;
+const renderPlayer=async()=>{const segs=await audGet(M.id);const box=$('#player');
+  if(!segs.length){box.hidden=true;return}
+  box.hidden=false;const a=$('#aud');if(!a.dataset.seg||a.dataset.id!==M.id){if(audUrl)URL.revokeObjectURL(audUrl);audUrl=URL.createObjectURL(segs[0].blob);a.src=audUrl;a.dataset.seg='0';a.dataset.id=M.id}
+  $('#audInfo').textContent=segs.length>1?segs.length+' tramos grabados. Toca la hora de una línea para escucharla.':'Toca la hora de una línea para escucharla.';
+};
+const playAt=async t=>{const segs=await audGet(M.id);if(!segs.length){toast('Esta junta no tiene audio guardado');return}
+  const s=segFor(segs,t),i=segs.indexOf(s),a=$('#aud');
+  if(a.dataset.seg!==String(i)||a.dataset.id!==M.id){if(audUrl)URL.revokeObjectURL(audUrl);audUrl=URL.createObjectURL(s.blob);a.src=audUrl;a.dataset.seg=String(i);a.dataset.id=M.id;await new Promise(r=>{a.onloadedmetadata=r;setTimeout(r,800)})}
+  a.currentTime=Math.max(0,t-s.start-1);a.play().catch(()=>{})};
+$('#edit').addEventListener('click',e=>{const tm=e.target.closest('time');if(!tm)return;const r=tm.closest('[data-i]');if(r)playAt(M.lines[+r.dataset.i].t)});
+$('#bAudDl').addEventListener('click',async()=>{const segs=await audGet(M.id);segs.forEach((s,i)=>setTimeout(()=>dl((segs.length>1?'parte'+(i+1)+'.':'')+(s.blob.type.includes('mp4')?'m4a':'webm'),s.blob,s.blob.type,'Audio'),i*700))});
+$('#fIA').addEventListener('change',e=>{try{localStorage.setItem('minutero.ia',e.target.checked?'1':'0')}catch{}});
+$('#fAudio').checked=audioOn();
+$('#fAudio').addEventListener('change',e=>{try{localStorage.setItem('minutero.audio',e.target.checked?'1':'0')}catch{}});
+
+/* ---------- idioma y vocabulario ---------- */
+$('#fLang').addEventListener('change',e=>{M.lang=e.target.value;save()});
+const VK='minutero.vocab';
+const vocabTxt=()=>{try{return localStorage.getItem(VK)||''}catch{return''}};
+$('#fVocab').value=vocabTxt();
+$('#fVocab').addEventListener('input',e=>{try{localStorage.setItem(VK,e.target.value)}catch{}});
+const applyVocab=t=>{for(const ln of vocabTxt().split('\n')){const m=ln.split(/\s*(?:→|->|=)\s*/);if(m.length<2||!m[0].trim()||!m[1].trim())continue;
+  const rx=new RegExp('(^|[^\\p{L}\\d])('+m[0].trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?=$|[^\\p{L}\\d])','giu');t=t.replace(rx,(_,a)=>a+m[1].trim())}return t};
+$('#bVocab').addEventListener('click',()=>{let n=0;for(const l of M.lines){const v=applyVocab(l.text);if(v!==l.text){l.text=v;n++}}save();renderRev();toast(n?n+' líneas corregidas con tu vocabulario':'No hubo nada que corregir')});
+
+/* ---------- renombrar hablante y buscar ---------- */
+const fillRename=()=>{const ws=[...new Set(M.lines.map(l=>l.who))];$('#rnFrom').innerHTML=ws.map(w=>'<option>'+esc(w)+'</option>').join('')};
+$('#bRename').addEventListener('click',()=>{const f=$('#rnFrom').value,t=$('#rnTo').value.trim();if(!f||!t)return;let n=0;
+  for(const l of M.lines)if(l.who===f){l.who=t;n++}
+  M.people=M.people.map(p=>p===f||p.startsWith(f+' ')||p.startsWith(f+'(')?p.replace(f,t):p);
+  $('#rnTo').value='';save();renderRev();toast(n+' líneas pasaron a '+t)});
+const findLines=()=>{const q=$('#fFind').value.trim().toLowerCase();let n=0;
+  document.querySelectorAll('#edit [data-i]').forEach(r=>{const l=M.lines[+r.dataset.i];const hit=!q||(l.text+' '+l.who).toLowerCase().includes(q);r.hidden=!hit;if(hit&&q)n++});
+  $('#findN').textContent=q?n+' coincidencias':''};
+$('#fFind').addEventListener('input',findLines);
+
+/* ---------- exportar transcripción ---------- */
+const srtT=s=>fmt(s)+',000';
+const exportTr=kind=>{const L=M.lines;
+  if(kind==='txt')return dl('txt',L.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text).join('\n'),'text/plain','Transcripcion');
+  if(kind==='srt')return dl('srt',L.map((l,i)=>(i+1)+'\n'+srtT(l.t)+' --> '+srtT(Math.max(l.t+2,(L[i+1]?.t??l.t+6)-.1))+'\n'+l.who+': '+l.text+'\n').join('\n'),'application/x-subrip','Transcripcion');
+  if(kind==='csv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return dl('csv','\ufeff'+['Tiempo,Hablante,Texto,Marca',...L.map(l=>[fmt(l.t),l.who,l.text,l.tag==='accion'?'tarea':l.tag].map(q).join(','))].join('\r\n'),'text/csv','Transcripcion')}
+};
+
+/* ---------- pestañas de la minuta ---------- */
+let tab='doc';
+const showTab=t=>{tab=t;editing=false;$('#edMin').hidden=true;$('#doc').hidden=t!=='doc';$('#mapBox').hidden=t!=='map';$('#askBox').hidden=t!=='ask';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$('#bEdit').textContent='Editar minuta y seguimiento';
+  if(t==='doc')renderMin();if(t==='map')renderMap();if(t==='ask')renderAsk()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
+/* ---------- mapa mental ---------- */
+const wrapT=(t,n)=>{const w=String(t).split(/\s+/),out=[];let c='';for(const x of w){if((c+' '+x).trim().length>n){if(c)out.push(c);c=x}else c=(c+' '+x).trim()}if(c)out.push(c);return out};
+const mapSvg=()=>{const n=M.minuta||{};const acc=getAcc();
+  const br=arr(n.puntos).map(p=>({t:p.tema,leaves:ptsOf(p)})).map(b=>({...b,leaves:b.leaves.length?b.leaves:['Sin detalle']}));
+  if(arr(n.acuerdos).length)br.push({t:'Acuerdos',st:'Cumplida',leaves:n.acuerdos});
+  const ac=acc.filter(a=>!(a.accion==='Seguimiento general'&&a.compromiso==='GENERAL'));
+  if(ac.length)br.push({t:'Acciones',leaves:ac.flatMap(a=>lines(a.obs).map(o=>o+' — '+a.estatus))});
+  if(arr(n.pendientes).length)br.push({t:'Asuntos por resolver',leaves:n.pendientes.slice(0,5)});
+  if(n.proxima&&n.proxima!=='Por definir')br.push({t:'Próxima reunión',leaves:[n.proxima]});
+  const LH=15,LP=12,X0=20,X1=270,X2=560,W=920;let y=20;const parts=[];const node=(x,yc,w,ls,cls)=>{const h=ls.length*LH+LP;parts.push('<rect class="'+cls+'" x="'+x+'" y="'+(yc-h/2)+'" width="'+w+'" height="'+h+'" rx="10"/>');ls.forEach((l,i)=>parts.push('<text class="'+cls+'t" x="'+(x+12)+'" y="'+(yc-h/2+LP/2+LH*(i+1)-3.5)+'">'+esc(l)+'</text>'));return h};
+  const bpos=[];
+  for(const b of br){const lys=[];for(const l of b.leaves){const ls=wrapT(l,46);const h=ls.length*LH+LP;lys.push({ls,yc:y+h/2});y+=h+10}
+    const yc=(lys[0].yc+lys[lys.length-1].yc)/2;bpos.push({b,yc,lys});y+=14}
+  const H=Math.max(y,120);const ry=H/2;
+  const rls=wrapT(n.titulo||M.title||'Junta',22);
+  for(const p of bpos){parts.push('<path class="lk" d="M'+(X0+210)+','+ry+' C'+(X1-30)+','+ry+' '+(X0+230)+','+p.yc+' '+X1+','+p.yc+'"/>');
+    for(const l of p.lys)parts.push('<path class="lk" d="M'+(X1+240)+','+p.yc+' C'+(X2-20)+','+p.yc+' '+(X1+260)+','+l.yc+' '+X2+','+l.yc+'"/>')}
+  node(X0,ry,210,rls,'r');
+  for(const p of bpos){node(X1,p.yc,240,wrapT(p.b.t,30),p.b.st==='Cumplida'?'k':'b');for(const l of p.lys)node(X2,l.yc,340,l.ls,'l')}
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Inter,Arial,sans-serif" font-size="12.5"><style>.r{fill:#00a862}.rt{fill:#fff;font-weight:600;font-size:14px}.b{fill:#eafaf2;stroke:#00a862}.k{fill:#00a862}.kt{fill:#fff;font-weight:600}.bt{fill:#0b0b10;font-weight:600}.l{fill:#fff;stroke:#c9d3cd}.lt{fill:#30343a}.lk{fill:none;stroke:#00a862;stroke-width:1.6;opacity:.7}</style><rect width="100%" height="100%" fill="#fff"/>'+parts.join('')+'</svg>'};
+const renderMap=()=>{if(!M.minuta){$('#mapSvg').innerHTML='<div class="empty">Sin minuta.</div>';return}$('#mapSvg').innerHTML=mapSvg()};
+$('#bMapPng').addEventListener('click',async()=>{const s=mapSvg();const img=new Image();const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+  img.onload=()=>{const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);URL.revokeObjectURL(u);c.toBlob(b=>dl('png',b,'image/png','Mapa mental'),'image/png')};img.src=u});
+$('#bMapSvg').addEventListener('click',()=>dl('svg',mapSvg(),'image/svg+xml','Mapa mental'));
+
+/* ---------- preguntar y traducir ---------- */
+const STOPQ=new Set('como cuando donde quien quienes cual cuales cuanto cuanta cuantos para porque sobre esta este esto estos estas tiene tienen hubo fueron fue sera seria dijo dijeron junta reunion'.split(' '));
+const renderAsk=()=>{$('#askNote').textContent=ai()?'Responde Claude con la transcripción de esta junta.':(sample?'IA apagada: te muestro':'Sin IA en esta versión: te muestro')+' las partes de la transcripción que tratan tu pregunta.'+(sample?' Enciende «Redactar con IA» en la revisión para que Claude responda.':' Con Claude (versión de claude.ai) obtienes una respuesta redactada.');
+  $('#trNote').textContent=ai()?'':sample?'La traducción necesita IA: enciende «Redactar con IA» en la revisión.':'La traducción necesita IA: úsala desde la versión de claude.ai.';$('#bTr').disabled=!ai()};
+$('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#askQ').value.trim();if(!q)return;const out=$('#askOut');
+  if(ai()){out.textContent='Pensando…';try{const tr=M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text).join('\n');
+      const r=await sample('Responde en español, breve y concreto, solo con lo que dice esta transcripción de una junta. Cita la hora [hh:mm:ss] de donde sale cada dato. Si no está en la transcripción, dilo.\n\nJunta: '+(M.title||'')+' ('+M.date+')\n\nTranscripción:\n'+tr+'\n\nPregunta: '+q,{onText:({text})=>out.textContent=text});out.textContent=r.text}
+    catch(err){out.textContent=err&&err.code==='rate_limited'?'Demasiadas preguntas seguidas; espera un minuto.':'No se pudo responder. Intenta de nuevo.'}return}
+  const ws=(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-zñ0-9]{4,}/g)||[]).filter(w=>!STOPQ.has(w));
+  const hits=M.lines.map(l=>{const t=l.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return{l,s:ws.filter(w=>t.includes(w.slice(0,Math.max(4,w.length-2)))).length}}).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.l.t-b.l.t).slice(0,5).sort((a,b)=>a.l.t-b.l.t);
+  out.innerHTML=hits.length?'<ul>'+hits.map(h=>'<li><button class="tm" data-t="'+h.l.t+'">'+fmt(h.l.t)+'</button> <b>'+esc(h.l.who)+':</b> '+esc(h.l.text)+'</li>').join('')+'</ul>':'No encontré esa información en la transcripción.'});
+$('#askOut').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)playAt(+b.dataset.t)});
+$('#bTr').addEventListener('click',async()=>{if(!ai())return;const lang=$('#trLang').value,out=$('#trOut');out.textContent='Traduciendo…';
+  try{const r=await sample('Traduce al '+lang+' este documento en Markdown. Conserva la estructura, los nombres propios, las cifras y las fechas. Responde solo con la traducción.\n\n'+toMd(),{onText:({text})=>out.textContent=text});out.textContent=r.text;$('#bTrCopy').hidden=false}
+  catch{out.textContent='No se pudo traducir. Intenta de nuevo.'}});
+$('#bTrCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#trOut').textContent);toast('Traducción copiada')}catch{toast('No se pudo copiar')}});
+
+/* ---------- compartir y más descargas ---------- */
+$('#bShare').addEventListener('click',async()=>{
+  try{ensureTpl();if(navigator.canShare){const blob=await buildPdf();const f=new File([blob],fname('pdf'),{type:'application/pdf'});
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname('pdf').replace(/\.pdf$/,''),text:'Minuta de la junta'});return}}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const n=M.minuta||{};const body=[(n.titulo||M.title)+' — '+fechaLarga(),'','Resumen:',n.resumen||'','','Acciones acordadas:',...getAcc().map(a=>'- '+a.accion+' ('+a.estatus+')'+(a.seg?': '+a.seg:'')),'','Próxima reunión: '+(n.proxima||'Por definir'),'','(Adjunta el PDF de la minuta.)'].join('\n');
+  const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('Minuta: '+(n.titulo||M.title)+' - '+fechaLarga())+'&body='+encodeURIComponent(body);a.click();
+  toast('Se abrió tu correo con el resumen; adjunta el PDF descargado')});
+$('#fMore').addEventListener('change',async e=>{const v=e.target.value;e.target.value='';
+  if(v==='doc')$('#bDoc').click();else if(v==='md')$('#bMd').click();else if(v==='audio')$('#bAudDl').click();else if(v)exportTr(v)});
+
+$('#edMin').addEventListener('input',e=>{const t=e.target,n=M.minuta;if(!n)return;
+  if(t.dataset.m){n[t.dataset.m]=t.value}
+  else if(t.dataset.ml){n[t.dataset.ml]=lines(t.value)}
+  else if(t.closest('[data-p]')){const pt=n.puntos[+t.closest('[data-p]').dataset.p];if(t.dataset.k==='analisis'){pt.analisis=lines(t.value);pt.discusion=pt.analisis.join(' ')}else pt[t.dataset.k]=t.value}
+  else if(t.closest('[data-a]')){getAcc()[+t.closest('[data-a]').dataset.a][t.dataset.k]=t.value;n.accEdit=true;if(t.dataset.k==='estatus')t.className='st-'+ESTATUS.indexOf(t.value)}
+  save()});
+$('#edMin').addEventListener('click',e=>{const n=M.minuta;if(!n)return;const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-addp')){n.puntos=arr(n.puntos);n.puntos.push({tema:'Nuevo tema',discusion:''})}
+  else if(b.hasAttribute('data-delp')){n.puntos.splice(+b.closest('[data-p]').dataset.p,1)}
+  else if(b.hasAttribute('data-adda')){getAcc().push({accion:'Nueva acción',contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:'POR EVENTO',obs:'',estatus:'Pendiente',seg:''});n.accEdit=true}
+  else if(b.hasAttribute('data-dela')){getAcc().splice(+b.closest('[data-a]').dataset.a,1);n.accEdit=true}
+  else if(b.hasAttribute('data-done')){setEditing(false);scrollTo({top:0});return}
+  else return;
+  save();renderEd()});
+
+/* ---------- juntas ---------- */
+const open=m=>{if(recording)stopRec();M={...blank(),...m};partial='';loadForm();setStage(M.stage||'rec')};
+$('#bNew').addEventListener('click',()=>{open(blank());toast('Nueva junta')});
+let allJ=[];
+const histTxt=m=>(m.title+' '+(m.folder||'')+' '+m.lines.map(l=>l.text).join(' ')+' '+(m.minuta?JSON.stringify(m.minuta):'')).toLowerCase();
+const renderHist=()=>{const q=$('#hq').value.trim().toLowerCase(),f=$('#hf').value;
+  const list=allJ.filter(m=>(!f||(m.folder||'')===f)&&(!q||histTxt(m).includes(q)));
+  $('#hist').innerHTML=list.map(m=>{let snip='';if(q){const ln=m.lines.find(l=>l.text.toLowerCase().includes(q));if(ln)snip=fmt(ln.t)+' · '+ln.text.slice(0,90)}
+    return '<button data-id="'+esc(m.id)+'"><span>'+esc(m.title||'Junta sin título')+'<br><small>'+esc(m.date)+(m.folder?' · '+esc(m.folder):'')+' · '+esc({rec:'grabando',rev:'en revisión',min:'minuta lista'}[m.stage]||'')+'</small>'+(snip?'<small class="snip">'+esc(snip)+'</small>':'')+'</span><small>'+m.lines.length+' líneas</small></button>'}).join('')||'<div class="empty">'+(allJ.length?'Sin resultados.':'Aún no hay juntas guardadas.')+'</div>'};
+$('#hq').addEventListener('input',renderHist);$('#hf').addEventListener('change',renderHist);
+$('#bHist').addEventListener('click',async()=>{
+  allJ=await listAll();const fs=[...new Set(allJ.map(m=>m.folder).filter(Boolean))].sort();
+  $('#hf').innerHTML='<option value="">Todas las carpetas</option>'+fs.map(f=>'<option>'+esc(f)+'</option>').join('');$('#hq').value='';
+  renderHist();
+  $('#hist').onclick=e=>{const b=e.target.closest('[data-id]');if(b){open(allJ.find(x=>x.id===b.dataset.id));$('#dHist').close()}};
+  $('#dHist').showModal();
+});
+$('#bCloseH').addEventListener('click',()=>$('#dHist').close());
+
+/* ---------- arranque ---------- */
+(async()=>{const a=await listAll();if(a[0]&&a[0].stage!=='min')open(a[0]);else{loadForm();setStage('rec')}})();
+const cap=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const webSpeech=()=>{
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+  let rec=null,want=false,started=false,h={p:()=>{},f:()=>{},s:()=>{}},pend=null;
+  const mk=()=>{rec=new R();rec.lang=M.lang||'es-MX';rec.continuous=true;rec.interimResults=true;
+    rec.onstart=()=>{started=true;h.s({state:'listening'});if(pend){pend.ok();pend=null}};
+    rec.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)h.f({text:r[0].transcript});else tmp+=r[0].transcript}h.p({text:tmp})};
+    rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;want=false;
+      if(pend){pend.no({code:e.error});pend=null}else{micMsg(e.error);h.s({state:'idle',reason:e.error})}};
+    rec.onend=()=>{if(want){try{rec.start()}catch{}}else{h.s({state:'idle',reason:'stopped'});if(pend){pend.no({code:'sin-inicio'});pend=null}}}};
+  return{start:()=>new Promise((ok,no)=>{pend={ok,no};try{mk();want=true;rec.start()}catch(e){pend=null;no({code:e.name||'error'})}}),
+    stop:async()=>{want=false;try{rec&&rec.stop()}catch{}},
+    onPartial:f=>h.p=f,onFinal:f=>h.f=f,onState:f=>h.s=f};
+};
+const wireDict=d=>{dict=d;
+  d.onPartial(({text})=>{partial=text;renderLive()});
+  d.onFinal(({text})=>{partial='';addLine(applyVocab(text))});
+  d.onState(({state})=>{if(state==='idle'&&recording)stopTimer()});
+};
+{const w=webSpeech();if(w)wireDict(w)}
+cap('dictation').then(d=>{if(!d)return;wireDict(d)});
+cap('sample').then(s=>{sample=s;if(s){$('#aiRow').hidden=false;$('#fIA').checked=aiOn()}});
+cap('downloads').then(d=>downloads=d);
+Promise.all([cap('db'),cap('user')]).then(async([db,u])=>{if(!db||!u)return;try{uidUser=await u.id();store=db;const a=await listAll();if(a[0]&&a[0].id!==M.id&&!M.lines.length&&a[0].stage!=='min')open(a[0])}catch{}});
+}
+</script>
+</body>
+</html>
