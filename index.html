@@ -220,6 +220,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
         <label for="fExtra" style="margin-top:14px">Indicaciones para la minuta (opcional)</label>
         <textarea id="fExtra" rows="3" placeholder="Formal, en tercera persona; resalta compromisos con proveedor"></textarea>
         <div class="wait" id="waitBox"><div class="spin" id="spin"></div><div id="waitTxt">Esperando la revisión de la junta…</div></div>
+        <label id="aiRow" class="hint" hidden style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="fIA" style="width:20px;height:20px"> Redactar con IA de Claude (usa tu límite de uso; apagado, la minuta se hace sin IA)</label>
         <button class="pri" id="bApprove" style="width:100%">Aprobar revisión y generar minuta</button>
         <label class="check" style="border:0"><input type="checkbox" id="fAuto" checked> Generar la minuta en automático al completar la revisión</label>
         <button id="bBack" style="width:100%;margin-top:6px">Volver a grabar</button>
@@ -549,7 +550,7 @@ const localMinuta=()=>{
 const generate=async()=>{
   if(busy)return;
   if(!M.lines.some(l=>l.text.trim())){toast('La transcripción está vacía');return}
-  if(!sample){setMinuta(localMinuta());save();setStage('min');toast('Minuta lista (automática, sin IA)');return}
+  if(!ai()){setMinuta(localMinuta());save();setStage('min');toast('Minuta lista (automática, sin IA)');return}
   busy=true;$('#bApprove').disabled=true;$('#spin').hidden=false;$('#waitTxt').textContent='Revisión aprobada. Redactando la minuta…';
   ctl=new AbortController();
   try{
@@ -749,6 +750,8 @@ const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('minutero-audio',
 const audGet=async id=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('aud').objectStore('aud').get(id);q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}catch{return[]}};
 const audSet=async(id,v)=>{try{const d=await idb();await new Promise(ok=>{const t=d.transaction('aud','readwrite');t.objectStore('aud').put(v,id);t.oncomplete=ok;t.onerror=ok})}catch{}};
 let mrec=null,mstream=null,mchunks=[],mstart=0;
+const aiOn=()=>{try{return localStorage.getItem('minutero.ia')!=='0'}catch{return true}};
+const ai=()=>!!sample&&aiOn();
 const audioOn=()=>{try{return localStorage.getItem('minutero.audio')!=='0'}catch{return true}};
 const startAudio=async()=>{
   if(!audioOn()||!navigator.mediaDevices||!window.MediaRecorder)return;
@@ -775,6 +778,7 @@ const playAt=async t=>{const segs=await audGet(M.id);if(!segs.length){toast('Est
   a.currentTime=Math.max(0,t-s.start-1);a.play().catch(()=>{})};
 $('#edit').addEventListener('click',e=>{const tm=e.target.closest('time');if(!tm)return;const r=tm.closest('[data-i]');if(r)playAt(M.lines[+r.dataset.i].t)});
 $('#bAudDl').addEventListener('click',async()=>{const segs=await audGet(M.id);segs.forEach((s,i)=>setTimeout(()=>dl((segs.length>1?'parte'+(i+1)+'.':'')+(s.blob.type.includes('mp4')?'m4a':'webm'),s.blob,s.blob.type,'Audio'),i*700))});
+$('#fIA').addEventListener('change',e=>{try{localStorage.setItem('minutero.ia',e.target.checked?'1':'0')}catch{}});
 $('#fAudio').checked=audioOn();
 $('#fAudio').addEventListener('change',e=>{try{localStorage.setItem('minutero.audio',e.target.checked?'1':'0')}catch{}});
 
@@ -841,17 +845,17 @@ $('#bMapSvg').addEventListener('click',()=>dl('svg',mapSvg(),'image/svg+xml','Ma
 
 /* ---------- preguntar y traducir ---------- */
 const STOPQ=new Set('como cuando donde quien quienes cual cuales cuanto cuanta cuantos para porque sobre esta este esto estos estas tiene tienen hubo fueron fue sera seria dijo dijeron junta reunion'.split(' '));
-const renderAsk=()=>{$('#askNote').textContent=sample?'Responde Claude con la transcripción de esta junta.':'Sin IA en esta versión: te muestro las partes de la transcripción que tratan tu pregunta. Con Claude (versión de claude.ai) obtienes una respuesta redactada.';
-  $('#trNote').textContent=sample?'':'La traducción necesita IA: úsala desde la versión de claude.ai.';$('#bTr').disabled=!sample};
+const renderAsk=()=>{$('#askNote').textContent=ai()?'Responde Claude con la transcripción de esta junta.':(sample?'IA apagada: te muestro':'Sin IA en esta versión: te muestro')+' las partes de la transcripción que tratan tu pregunta.'+(sample?' Enciende «Redactar con IA» en la revisión para que Claude responda.':' Con Claude (versión de claude.ai) obtienes una respuesta redactada.');
+  $('#trNote').textContent=ai()?'':sample?'La traducción necesita IA: enciende «Redactar con IA» en la revisión.':'La traducción necesita IA: úsala desde la versión de claude.ai.';$('#bTr').disabled=!ai()};
 $('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#askQ').value.trim();if(!q)return;const out=$('#askOut');
-  if(sample){out.textContent='Pensando…';try{const tr=M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text).join('\n');
+  if(ai()){out.textContent='Pensando…';try{const tr=M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text).join('\n');
       const r=await sample('Responde en español, breve y concreto, solo con lo que dice esta transcripción de una junta. Cita la hora [hh:mm:ss] de donde sale cada dato. Si no está en la transcripción, dilo.\n\nJunta: '+(M.title||'')+' ('+M.date+')\n\nTranscripción:\n'+tr+'\n\nPregunta: '+q,{onText:({text})=>out.textContent=text});out.textContent=r.text}
     catch(err){out.textContent=err&&err.code==='rate_limited'?'Demasiadas preguntas seguidas; espera un minuto.':'No se pudo responder. Intenta de nuevo.'}return}
   const ws=(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-zñ0-9]{4,}/g)||[]).filter(w=>!STOPQ.has(w));
   const hits=M.lines.map(l=>{const t=l.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return{l,s:ws.filter(w=>t.includes(w.slice(0,Math.max(4,w.length-2)))).length}}).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.l.t-b.l.t).slice(0,5).sort((a,b)=>a.l.t-b.l.t);
   out.innerHTML=hits.length?'<ul>'+hits.map(h=>'<li><button class="tm" data-t="'+h.l.t+'">'+fmt(h.l.t)+'</button> <b>'+esc(h.l.who)+':</b> '+esc(h.l.text)+'</li>').join('')+'</ul>':'No encontré esa información en la transcripción.'});
 $('#askOut').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)playAt(+b.dataset.t)});
-$('#bTr').addEventListener('click',async()=>{if(!sample)return;const lang=$('#trLang').value,out=$('#trOut');out.textContent='Traduciendo…';
+$('#bTr').addEventListener('click',async()=>{if(!ai())return;const lang=$('#trLang').value,out=$('#trOut');out.textContent='Traduciendo…';
   try{const r=await sample('Traduce al '+lang+' este documento en Markdown. Conserva la estructura, los nombres propios, las cifras y las fechas. Responde solo con la traducción.\n\n'+toMd(),{onText:({text})=>out.textContent=text});out.textContent=r.text;$('#bTrCopy').hidden=false}
   catch{out.textContent='No se pudo traducir. Intenta de nuevo.'}});
 $('#bTrCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#trOut').textContent);toast('Traducción copiada')}catch{toast('No se pudo copiar')}});
@@ -924,7 +928,7 @@ const wireDict=d=>{dict=d;
 };
 {const w=webSpeech();if(w)wireDict(w)}
 cap('dictation').then(d=>{if(!d)return;wireDict(d)});
-cap('sample').then(s=>sample=s);
+cap('sample').then(s=>{sample=s;if(s){$('#aiRow').hidden=false;$('#fIA').checked=aiOn()}});
 cap('downloads').then(d=>downloads=d);
 Promise.all([cap('db'),cap('user')]).then(async([db,u])=>{if(!db||!u)return;try{uidUser=await u.id();store=db;const a=await listAll();if(a[0]&&a[0].id!==M.id&&!M.lines.length&&a[0].stage!=='min')open(a[0])}catch{}});
 }
