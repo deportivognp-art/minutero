@@ -437,8 +437,10 @@ const prompt=()=>{
   const tr=M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text+(l.tag?'  <<'+(l.tag==='accion'?'TAREA':l.tag.toUpperCase())+'>>':'')).join('\n');
   return `Eres secretario de actas. Redacta en español la minuta formal de una junta a partir de su transcripción ya revisada. Usa solo lo que dice la transcripción; si un dato no aparece escribe "Por definir". Las líneas marcadas <<ACUERDO>> o <<TAREA>> son señaladas por el usuario y deben aparecer.
 
+Primero analiza cada tema y después saca los acuerdos. No repitas la misma información en dos secciones: el resumen es general, el análisis va por tema, los acuerdos son decisiones y las tareas son acciones concretas.
+
 Responde SOLO con JSON válido con esta forma:
-{"titulo":string,"objetivo":string,"resumen":string (3-5 frases),"puntos":[{"tema":string,"discusion":string}],"acuerdos":[string],"tareas":[{"tarea":string,"responsable":string,"fecha":string}],"pendientes":[string],"proxima":string}
+{"titulo":string,"objetivo":string,"resumen":string (2-3 frases cortas),"puntos":[{"tema":string,"analisis":[string] (2-4 ideas clave, una frase corta cada una),"estado":string (decidido, pendiente o informativo)}],"acuerdos":[string],"tareas":[{"tarea":string,"responsable":string,"fecha":string,"tema":string}],"pendientes":[string],"proxima":string}
 
 Datos:
 Título: ${M.title||'(sin título)'}
@@ -451,76 +453,99 @@ ${M.extra?'Indicaciones del usuario: '+M.extra+'\n':''}
 Transcripción:
 ${tr}`;
 };
+const ptsOf=p=>Array.isArray(p.analisis)&&p.analisis.length?p.analisis:sents(p.discusion);
 const localMinuta=()=>{
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-  const STOP=new Set('para como esta este esto estos estas pero porque sobre entre desde hasta donde cuando tambien todos todas tiene tienen hacer hace vamos queda quedan seria solo cual cuales mismo misma ellos ellas nosotros usted ustedes algo nada muchas mucho poco bien bueno buenos buenas gracias entonces ahorita favor tengo tenemos estamos estan dias'.split(' '));
-  const words=s=>norm(s).match(/[a-zñ]{5,}/g)?.filter(w=>!STOP.has(w))||[];
-  const clean=s=>s.replace(/^((s[ií]|no|ok|okay|perfecto|de acuerdo|entendido|bueno|claro|exacto|correcto|pues|oye|mira)[,.:!]\s+)+/i,'').replace(/\s+/g,' ').trim();
+  const STOP=new Set('para como esta este esto estos estas pero porque sobre entre desde hasta donde cuando tambien todos todas tiene tienen hacer hace vamos queda quedan seria solo cual cuales mismo misma ellos ellas nosotros usted ustedes vosotros vuestro vuestros vuestra vuestras algo nada muchas mucho poco bien bueno buenos buenas gracias entonces ahorita favor tengo tenemos estamos estan dias ahora tambien otra otro otros otras cada cosa cosas puede pueden hemos habia haber siempre nunca luego despues antes mientras aunque segun encima justo todo toda decir dice dicen digo verdad'.split(' '));
+  const words=s=>(norm(s).match(/[a-zñ]{5,}/g)||[]).filter(w=>!STOP.has(w));
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
   const end=s=>/[.!?]$/.test(s)?s:s+'.';
-  const DIA=/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(\s+\d{1,2})?\b|\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|\b(ma[nñ]ana|hoy|esta semana|la pr[oó]xima semana|fin de mes)\b/i;
+  const lead=/^((sí|si(?=[,.:!])|ok|okay|perfecto|de acuerdo|entendido|bueno|claro|exacto|correcto|pues|oye|mira|entonces|y|pero|o sea|este|vale)[,.:!]?\s+)+/i;
+  const FILL=/^(siguiente punto|pasamos a|arrancamos|empezamos|buenos d[ií]as|buenas tardes|gracias|perfecto|muy bien|vamos all[aá])\b/i;
+  const CONN=/\s+(?=(?:y luego|pero|as[ií] que|entonces|adem[aá]s|porque|eso s[ií]|o sea|y ahora|ahora|despu[eé]s|por eso|por ejemplo|y encima|y aqu[ií]|y justo)\s)/i;
+  const MAXW=26;
+  // 1) unidades cortas: frases, y si son largas, cortes en conectores o cada ~22 palabras
+  const WEAK=/^(el|la|los|las|lo|un|una|unos|unas|de|del|al|a|en|con|sin|por|para|que|y|o|e|su|sus|mi|mis|se|le|les|me|te|nos|os|es|muy|m[aá]s|tan|como|cada|este|esta|ese|esa)$/i;
+  const BRK=/^(y|que|pero|porque|cuando|as[ií]|entonces|ahora|adem[aá]s|donde|aunque|mientras|despu[eé]s|luego)$/i;
+  const cut=w=>{const out=[];while(w.length>MAXW){let k=-1;
+      for(let i=Math.min(MAXW,w.length-6);i>=12;i--)if(BRK.test(w[i])){k=i;break}
+      if(k<0){k=Math.min(22,w.length-8);while(k>10&&WEAK.test(w[k-1]))k--}
+      out.push(w.splice(0,k).join(' '));if(BRK.test(w[0]))w.shift()}
+    out.push(w.join(' '));return out};
+  const chop=t=>{const out=[];
+    for(let s of t.replace(/¿[^?]*\?/g,' ').split(/(?<=[.!?;])\s+/)){
+      s=s.trim();if(!s)continue;
+      let parts=s.split(' ').length>MAXW?s.split(CONN):[s];
+      for(let p of parts)out.push(...cut(p.trim().split(/\s+/)))}
+    return out.map(x=>{x=x.replace(lead,'').replace(/[,;:]\s*$/,'').trim();const w=x.split(' ');while(w.length>4&&WEAK.test(w[w.length-1]))w.pop();return w.join(' ')}).filter(Boolean)};
+  let k=0;const U=[];
+  M.lines.forEach((l,li)=>{if(!l.text.trim()||l.text==='(momento marcado)')return;
+    for(const u of chop(l.text)){const nw=u.split(' ').length;if(nw<3||(nw<4&&!l.tag))continue;if(FILL.test(u)&&nw<8)continue;U.push({i:k++,li,t:l.t,tag:l.tag,tx:cap(u),w:words(u)})}});
+  // 2) relevancia: palabras frecuentes de la junta + datos + decisiones
+  const df={};for(const u of U)for(const w of new Set(u.w))df[w]=(df[w]||0)+1;
+  const DIA=/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(\s+\d{1,2})?\b|\b(antes del?|para el|a m[aá]s tardar(?: el)?)\s+\d{1,2}(\s+de\s+\w+)?|\b(ma[nñ]ana|la pr[oó]xima semana|esta semana|fin de mes)\b/i;
   const RX={
-    acuerdo:/\b(acord|aprob|autoriz|de acuerdo,? (se|lo|la|aprob)|se decid|decidimos|queda(mos)? en|se define|definimos|se va a quedar)/i,
-    tarea:/\b(me encargo|programo|programa(r|mos)?|enviar|env[ií]o|mand(ar|o)|entreg(ar|o|amos)|necesito|hay que|tienes? que|tenemos que|vamos a|se va a|voy a|realizar|cotiza|solicit|a m[aá]s tardar|pendiente de|revisar[aá]?|instalar|cambiar|limpiar|terminar|lo hago|lo hacemos|lo reviso)/i,
-    pendiente:/\b(pendiente|falta(n)?|en espera|no se ha|sin resolver|por definir|queda(n)? por|quedan \w+ |todav[ií]a no|a[uú]n no|depende de|si llega)/i,
-    proxima:/\b(nos vemos|pr[oó]xima (reuni[oó]n|junta|sesi[oó]n)|siguiente (reuni[oó]n|junta)|volvemos a reunir)/i,
-    dato:/\d|por ciento|%|\$|pesos|millones/i
+    acuerdo:/\b(acordamos|se acord[oó]|acuerdo es|aprob(amos|ado|ada|[oó])|autoriz(amos|ado|[oó])|se decidi[oó]|decidimos|quedamos en|queda en que|se define|definimos|de acuerdo,? (lo|la|se) )/i,
+    tarea:/\b(me encargo|te encargas|se encarga|programo|programamos|lo programo|enviar[eé]?|env[ií]o|mand(o|ar[eé]?)|entreg(o|ar[eé]?|amos)|necesito que|hay que|tenemos que|tienes que|se va a hacer|vamos a hacer|voy a|realizar|cotiz(ar|o)|solicitar|a m[aá]s tardar|lo reviso|lo hago|lo hacemos|queda pendiente de)/i,
+    pendiente:/\b(pendiente|falta(n)? (por|de)|en espera|no se ha|sin resolver|por definir|queda(n)? por|todav[ií]a no|a[uú]n no|depende de)/i,
+    proxima:/\b(nos vemos (el|la|en)|pr[oó]xima (reuni[oó]n|junta|sesi[oó]n)|siguiente (reuni[oó]n|junta)|volvemos a reunir)/i,
+    dato:/\d|por ciento|%|\$|pesos|millones/i,
+    habla:/\b(os|vosotros|vuestro|vuestra|ustedes|imaginad|f[ií]jate|mirad|ojo)\b/i
   };
-  const FILL=/^(siguiente punto|pasamos a|arrancamos|empezamos|buenos d[ií]as|buenas tardes|gracias|perfecto|muy bien)\b/i;
-  let k=0;const L=[];
-  for(const l of M.lines){if(!l.text.trim()||l.text==='(momento marcado)')continue;
-    for(let sen of l.text.replace(/¿[^?]*\?/g,' ').split(/(?<=[.!?;])\s+/)){sen=clean(sen.trim());
-      const nw=sen.split(' ').length;if(nw<3||(nw<4&&!l.tag))continue;if(FILL.test(sen)&&sen.split(' ').length<7)continue;if(/\?$/.test(sen))continue;
-      L.push({...l,i:k++,tx:sen.replace(/[,;:]\s*$/,'')})}}
-  const score=l=>(l.tag?4:0)+(RX.acuerdo.test(l.tx)?3:0)+(RX.tarea.test(l.tx)?2:0)+(RX.dato.test(l.tx)?2:0)+(DIA.test(l.tx)?1:0)+Math.min(l.tx.split(' ').length,25)/12;
-  const isQ=l=>/\?\s*$/.test(l.tx)&&!l.tag;
-
-  // temas: orden del día o bloques de la junta
-  let ag=M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
-  const groups=new Map();
-  if(ag.length){
-    const kw=ag.map(a=>new Set(words(a)));
-    let cur=0;
-    for(const l of L){
-      const w=words(l.tx);let best=-1,bs=0;
-      kw.forEach((k,j)=>{const s=w.filter(x=>k.has(x)||[...k].some(y=>y.slice(0,5)===x.slice(0,5))).length;if(s>bs){bs=s;best=j}});
-      if(best>=0)cur=best;
-      (groups.get(cur)||groups.set(cur,[]).get(cur)).push(l);
-    }
-  }else{
-    const n=Math.max(1,Math.min(5,Math.round(L.length/6)));const size=Math.ceil(L.length/n)||1;
-    const freq={};for(const l of L)for(const w of new Set(words(l.tx)))freq[w]=(freq[w]||0)+1;
-    for(let j=0;j<n;j++){const part=L.slice(j*size,(j+1)*size);if(!part.length)continue;
-      const f={};for(const l of part)for(const w of words(l.tx))f[w]=(f[w]||0)+1/(freq[w]||1)+(freq[w]>1?.3:0);
-      const top=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>e[0]);
-      ag.push(top.length?cap(top.join(' y ')):'Tema '+(j+1));groups.set(ag.length-1,part)}
-  }
-  const puntos=ag.map((t,j)=>{
-    const g=(groups.get(j)||[]).filter(l=>!isQ(l));
-    const key=[...g].sort((a,b)=>score(b)-score(a)).slice(0,3).sort((a,b)=>a.i-b.i).map(l=>end(cap(l.tx)));
-    const fin=g.some(l=>l.tag==='acuerdo'||RX.acuerdo.test(l.tx))?' Se tomó un acuerdo.':g.some(l=>RX.pendiente.test(l.tx))?' Quedó pendiente.':'';
-    return{tema:cap(t),discusion:key.length?key.join(' ')+fin:'Sin registro en la transcripción.'};
-  });
-
-  const used=new Set();
-  const pick=(f)=>L.filter(l=>!used.has(l.i)&&!isQ(l)&&f(l)).map(l=>{used.add(l.i);return l});
-  const acuerdos=pick(l=>l.tag==='acuerdo'||(!l.tag&&RX.acuerdo.test(l.tx))).map(l=>end(cap(l.tx)));
-  const tareas=pick(l=>l.tag==='accion'||(!l.tag&&RX.tarea.test(l.tx)&&(DIA.test(l.tx)||/\b(me encargo|programo|a m[aá]s tardar|necesito|hay que|tenemos que)\b/i.test(l.tx)))).map(l=>({tarea:end(cap(l.tx)),responsable:'Por definir',fecha:cap((l.tx.match(DIA)||['Por definir'])[0])}));
-  const pendientes=pick(l=>RX.pendiente.test(l.tx)).map(l=>end(cap(l.tx)));
-  const prox=L.filter(l=>RX.proxima.test(l.tx)).pop();
-
-  const top=[...L].filter(l=>!isQ(l)).sort((a,b)=>score(b)-score(a)).slice(0,3).sort((a,b)=>a.i-b.i).map(l=>end(cap(l.tx)));
-  const dur=fmt(M.elapsed||(M.lines.at(-1)?.t||0));
-  const resumen=`Junta de ${dur} en la que se trataron ${ag.length} ${ag.length===1?'tema':'temas'}: ${ag.map(cap).join('; ')}. `+
-    (top.length?'Lo más relevante: '+top.join(' '):'')+
-    ` En total se registraron ${acuerdos.length} ${acuerdos.length===1?'acuerdo':'acuerdos'}, ${tareas.length} ${tareas.length===1?'tarea':'tareas'} y ${pendientes.length} ${pendientes.length===1?'pendiente':'pendientes'}.`;
-
+  const score=u=>{const tf=u.w.reduce((a,w)=>a+(df[w]>1?Math.log(1+df[w]):0),0)/Math.max(3,u.w.length);
+    return (u.tag?4:0)+(RX.acuerdo.test(u.tx)?3:0)+(RX.tarea.test(u.tx)?1.5:0)+(RX.dato.test(u.tx)?1.5:0)+tf*2-(RX.habla.test(u.tx)?.8:0)+Math.min(u.w.length,10)/10};
+  U.forEach(u=>u.s=score(u));
+  // 3) temas: orden del día o bloques de la junta
+  let ag=M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean);const groups=new Map();
+  if(ag.length){const kw=ag.map(a=>new Set(words(a)));let cur=0;
+    const lt=M.lines.map(l=>{const ww=words(l.text);let best=-1,bs=0;kw.forEach((kk,j)=>{const s=ww.filter(x=>kk.has(x)||[...kk].some(y=>y.slice(0,5)===x.slice(0,5))).length;if(s>bs){bs=s;best=j}});return best});
+    const lc=lt.map(b=>b>=0?(cur=b):cur);
+    for(const u of U){const g=lc[u.li];(groups.get(g)||groups.set(g,[]).get(g)).push(u)}}
+  else{const VERB=/(ar|er|ir|ando|iendo|ado|ada|ados|adas|ido|ida|idos|amos|emos|imos|aron|ieron|aba|aban|ia|ian|ara|era|ira|aria|eria|iria|ndo)$/;
+    const VSTOP=new Set('llega llegan lleva llevan tiene tienen puede pueden sale salen viene vienen pasa pasan pide piden quiere dice sabe ponen hacen sigue mete meten cambia funciona funcionan prefiere encanta gusta queja quejan escribe responde busca saca convierte'.split(' '));
+    const caps={};for(const l of M.lines)for(const m of l.text.matchAll(/(?<![.!?]\s)(?<!^)\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ]{3,})/g)){const k=norm(m[1]);caps[k]=m[1]}
+    {const low=new Set();for(const l of M.lines)for(const m of l.text.matchAll(/\b([a-záéíóúñ]{4,})/g))low.add(norm(m[1]));for(const k in caps)if(low.has(k))delete caps[k]}
+    const n=Math.max(1,Math.min(4,Math.round(U.length/14)));const size=Math.ceil(U.length/n)||1;
+    for(let j=0;j<n;j++){const part=U.slice(j*size,(j+1)*size);if(!part.length)continue;
+      const f={};for(const u of part)for(const w of u.w){if(VSTOP.has(w)||(VERB.test(w)&&(!caps[w]||/(ar|er|ir)$/.test(w))))continue;f[w]=(f[w]||0)+(caps[w]?1.6:1)*(df[w]>1?1:.4)/Math.sqrt(df[w])}
+      const top=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>caps[e[0]]||e[0]);
+      ag.push(top.length?cap(top.join(' y ')):'Tema '+(j+1));groups.set(ag.length-1,part)}}
+  const used=new Set();const take=u=>{used.add(u.i);return u};
+  // 4) acuerdos, tareas, pendientes y próxima reunión (cada frase una sola vez)
+  const prox=U.filter(u=>RX.proxima.test(u.tx)).pop();if(prox)used.add(prox.i);
+  const acU=U.filter(u=>!used.has(u.i)&&(u.tag==='acuerdo'||(!u.tag&&RX.acuerdo.test(u.tx)))).map(take);
+  const taU=U.filter(u=>!used.has(u.i)&&(u.tag==='accion'||(!u.tag&&RX.tarea.test(u.tx)&&!/\bno (hay|tenemos|tienes) que\b/i.test(u.tx)&&(DIA.test(u.tx)||/\b(me encargo|programo|a m[aá]s tardar|hay que|tenemos que|necesito que)\b/i.test(u.tx))))).map(take);
+  const peU=U.filter(u=>!used.has(u.i)&&RX.pendiente.test(u.tx)).slice(0,4).map(take);
+  // 5) análisis por tema: 2-3 ideas clave sin repetir
+  const puntos=ag.map((t,j)=>{const g=(groups.get(j)||[]).filter(u=>!used.has(u.i));
+    const key=[...g].sort((a,b)=>b.s-a.s).slice(0,3).sort((a,b)=>a.i-b.i).map(take);
+    const analisis=key.length?key.map(u=>end(u.tx)):['Se resolvió directamente con los acuerdos y acciones siguientes.'];
+    const ac=acU.filter(u=>(groups.get(j)||[]).some(x=>x.i===u.i)).length;
+    const estado=ac?'Se llegó a un acuerdo.':(groups.get(j)||[]).some(u=>RX.pendiente.test(u.tx))?'Quedó pendiente.':'Tema informativo.';
+    return{tema:cap(t),analisis,estado,discusion:analisis.join(' ')}});
+  // 6) resumen corto: duración, temas y conclusiones (sin repetir frases)
+  const cnt=(n,a,b)=>n+' '+(n===1?a:b);
+  const dur=M.elapsed||(M.lines.at(-1)?.t||0);const min=Math.max(1,Math.round(dur/60));
+  const temas=ag.map(cap);const tl=temas.length>3?cnt(temas.length,'tema','temas')+', principalmente '+temas.slice(0,2).join(' y '):temas.length>1?temas.slice(0,-1).join(', ')+' y '+temas.at(-1):temas[0];
+  const resumen='Junta de '+min+' min en la que se '+(temas.length===1||temas.length>3?'trató':'trataron')+(temas.length>3?' de ':' ')+tl+'. '+
+    (acU.length&&taU.length?'Se '+(acU.length===1?'tomó ':'tomaron ')+cnt(acU.length,'acuerdo','acuerdos')+' y se '+(taU.length===1?'definió ':'definieron ')+cnt(taU.length,'acción','acciones')+'.':acU.length?'Se '+(acU.length===1?'tomó ':'tomaron ')+cnt(acU.length,'acuerdo','acuerdos')+'.':taU.length?'No se tomaron acuerdos formales; se '+(taU.length===1?'definió ':'definieron ')+cnt(taU.length,'acción','acciones')+'.':'No se registraron acuerdos ni acciones concretas; la junta fue principalmente informativa.')+
+    (peU.length?' Quedan '+cnt(peU.length,'asunto','asuntos')+' por resolver.':'');
+  const fecha=u=>{const m=u.tx.match(DIA);return m?cap(m[0].replace(/^(antes del?|para el|a m[aá]s tardar(?: el)?)\s+/i,'')):'Por definir'};
   return{titulo:M.title||'Minuta de junta',
-    objetivo:M.agenda.trim()?'Tratar: '+M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean).join('; ')+'.':'Dar seguimiento a: '+ag.join('; ')+'.',
-    resumen,puntos,acuerdos,tareas,pendientes,
-    proxima:prox?end(cap(prox.tx)):'Por definir',
+    objetivo:M.agenda.trim()?'Tratar: '+M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean).join('; ')+'.':'Dar seguimiento a: '+temas.join('; ')+'.',
+    resumen,puntos,
+    acuerdos:acU.map(u=>end(u.tx)),
+    tareas:taU.map(u=>({tarea:end(u.tx),responsable:'Por definir',fecha:fecha(u),tema:ag[[...groups].find(([,g])=>g.some(x=>x.i===u.i))?.[0]??0]})),
+    pendientes:peU.map(u=>end(u.tx)),
+    proxima:prox?end(prox.tx):'Por definir',
     sinIA:true};
 };
+
+
+
+
+
+
 const generate=async()=>{
   if(busy)return;
   if(!M.lines.some(l=>l.text.trim())){toast('La transcripción está vacía');return}
@@ -552,7 +577,7 @@ const renderMin=()=>{
    '<h2>Objetivo</h2><p>'+esc(n.objetivo)+'</p>'+
    '<h2>Asistentes</h2><ul>'+(M.people.map(p=>'<li>'+esc(p)+'</li>').join('')||'<li>Por definir</li>')+'</ul>'+
    '<h2>Resumen</h2><p>'+esc(n.resumen)+'</p>'+
-   '<h2>Puntos tratados</h2><ol>'+arr(n.puntos).map(p=>'<li><strong>'+esc(p.tema)+'.</strong> '+esc(p.discusion)+'</li>').join('')+'</ol>'+
+   '<h2>Análisis por tema</h2>'+arr(n.puntos).map(p=>'<h3 style="font-size:17px;margin:14px 0 4px">'+esc(p.tema)+'</h3><ul>'+ptsOf(p).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(p.estado?'<p class="note" style="margin:4px 0 0">'+esc(p.estado)+'</p>':'')).join('')+
    '<h2>Acuerdos</h2><ol>'+(arr(n.acuerdos).map(a=>'<li>'+esc(a)+'</li>').join('')||'<li>Sin acuerdos registrados</li>')+'</ol>'+
    '<h2>Acciones acordadas y seguimiento</h2><div class="scroll"><table class="stack"><thead><tr><th>Acción</th><th>Compromiso</th><th>Observaciones</th><th>Estatus</th><th>Seguimiento</th></tr></thead><tbody>'+
      (acc.map(a=>'<tr><td><strong>'+esc(a.accion)+'</strong></td><td>'+esc(a.compromiso)+'</td><td>'+lines(a.obs).map(esc).join('<br>')+'</td><td><span class="pill s'+ESTATUS.indexOf(a.estatus)+'">'+esc(a.estatus)+'</span></td><td>'+esc(a.seg||'')+'</td></tr>').join('')||'<tr><td colspan="5">Sin acciones</td></tr>')+'</tbody></table></div>'+
@@ -560,7 +585,7 @@ const renderMin=()=>{
    '<h2>Próxima reunión</h2><p>'+esc(n.proxima||'Por definir')+'</p>'+
    '<h2>Firmas</h2><div class="kpis">'+(M.people.slice(0,6).map(p=>'<div style="background:none;border-top:1px solid var(--line);border-radius:0;padding-top:30px"><span>'+esc(p)+'</span></div>').join(''))+'</div>';
 };
-const toMd=()=>{const n=M.minuta||{};return['# '+(n.titulo||M.title),'',`**Fecha:** ${M.date}  `,`**Lugar:** ${M.place||'Por definir'}  `,`**Duración:** ${fmt(M.elapsed)}`,'','## Objetivo',n.objetivo||'','','## Asistentes',...M.people.map(p=>'- '+p),'','## Resumen',n.resumen||'','','## Puntos tratados',...arr(n.puntos).map((p,i)=>`${i+1}. **${p.tema}.** ${p.discusion}`),'','## Acuerdos',...arr(n.acuerdos).map((a,i)=>`${i+1}. ${a}`),'','## Acciones acordadas y seguimiento','| Acción | Compromiso | Observaciones | Estatus | Seguimiento |','|---|---|---|---|---|',...getAcc().map(a=>`| ${a.accion} | ${a.compromiso} | ${lines(a.obs).join('; ')} | ${a.estatus} | ${a.seg||''} |`),'',...(arr(n.pendientes).length?['## Pendientes',...arr(n.pendientes).map(a=>'- '+a),'']:[]),'## Próxima reunión',n.proxima||'Por definir'].join('\n')};
+const toMd=()=>{const n=M.minuta||{};return['# '+(n.titulo||M.title),'',`**Fecha:** ${M.date}  `,`**Lugar:** ${M.place||'Por definir'}  `,`**Duración:** ${fmt(M.elapsed)}`,'','## Objetivo',n.objetivo||'','','## Asistentes',...M.people.map(p=>'- '+p),'','## Resumen',n.resumen||'','','## Análisis por tema',...arr(n.puntos).flatMap(p=>['### '+p.tema,...ptsOf(p).map(x=>'- '+x),...(p.estado?['*'+p.estado+'*']:[]),'']),'','## Acuerdos',...arr(n.acuerdos).map((a,i)=>`${i+1}. ${a}`),'','## Acciones acordadas y seguimiento','| Acción | Compromiso | Observaciones | Estatus | Seguimiento |','|---|---|---|---|---|',...getAcc().map(a=>`| ${a.accion} | ${a.compromiso} | ${lines(a.obs).join('; ')} | ${a.estatus} | ${a.seg||''} |`),'',...(arr(n.pendientes).length?['## Pendientes',...arr(n.pendientes).map(a=>'- '+a),'']:[]),'## Próxima reunión',n.proxima||'Por definir'].join('\n')};
 const fname=(ext,pre='Minuta')=>(pre+' - '+(M.title||'junta')+' - '+M.date.split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.'+ext;
 $('#bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(toMd());toast('Minuta copiada')}catch{toast('No se pudo copiar')}});
 const dl=async(ext,data,type,pre)=>{if(!downloads){try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob&&!type?data:new Blob([data],{type:type||(ext==='md'?'text/markdown':'application/msword')}));a.download=fname(ext,pre);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch{toast('No se pudo descargar; usa Copiar')}return}try{await downloads.save({filename:fname(ext,pre),data});}catch{toast('Descarga cancelada')}};
@@ -593,15 +618,17 @@ const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Se
 const fechaLarga=()=>{const m=(M.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+' de '+MES[+m[2]-1]+' de '+m[1]:'Por definir'};
 const sents=t=>String(t||'').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>3);
 const accionesDe=n=>{
-  const pts=(n.puntos||[]).map(p=>({accion:p.tema,obs:[],ev:false,kw:new Set((String(p.tema)+' '+p.discusion).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').match(/[a-zñ]{5,}/g)||[])}));
-  if(!pts.length)pts.push({accion:'Acuerdos de la junta',obs:[],ev:false,kw:new Set()});
-  const place=(txt,ev)=>{const w=txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').match(/[a-zñ]{5,}/g)||[];let b=0,bs=-1;pts.forEach((p,i)=>{const s=w.filter(x=>p.kw.has(x)).length;if(s>bs){bs=s;b=i}});pts[b].obs.push(txt);if(ev)pts[b].ev=true};
-  for(const a of n.acuerdos||[])place(String(a),false);
-  for(const t of n.tareas||[])place(String(t.tarea).replace(/\.$/,'')+(t.fecha&&t.fecha!=='Por definir'?' ('+t.fecha+')':''),true);
-  for(const p of n.pendientes||[])place('Pendiente: '+String(p),false);
-  const d=(n.puntos||[]);
-  return pts.map((p,i)=>({accion:p.accion,contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:p.ev?'POR EVENTO':'PERMANENTE',obs:p.obs.length?p.obs:sents(d[i]?.discusion).slice(0,4)}));
+  const nk=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-zñ]{5,}/g)||[];
+  const temas=arr(n.puntos).map(p=>({accion:p.tema,obs:[],kw:new Set(nk(p.tema+' '+ptsOf(p).join(' ')))}));
+  for(const t of arr(n.tareas)){const txt=String(t.tarea).replace(/\.$/,'')+(t.fecha&&t.fecha!=='Por definir'?' ('+t.fecha+')':'')+(t.responsable&&t.responsable!=='Por definir'?' · '+t.responsable:'');
+    let row=temas.find(r=>t.tema&&r.accion.toLowerCase()===String(t.tema).toLowerCase());
+    if(!row&&temas.length){const w=nk(t.tarea);row=temas.map(r=>({r,s:w.filter(x=>r.kw.has(x)).length})).sort((a,b)=>b.s-a.s)[0].r}
+    if(!row){row={accion:'Acciones de la junta',obs:[],kw:new Set()};temas.push(row)}
+    row.obs.push(txt)}
+  const rows=temas.filter(r=>r.obs.length).map(r=>({accion:r.accion,contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:'POR EVENTO',obs:r.obs}));
+  return rows.length?rows:[{accion:'Seguimiento general',contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:'GENERAL',obs:['No se acordaron acciones concretas en la junta.']}];
 };
+
 const buildPdf=async()=>{
   await libs();ensureTpl();
   const n=M.minuta||{};const {jsPDF}=window.jspdf;
@@ -640,10 +667,12 @@ const buildPdf=async()=>{
   y=doc.lastAutoTable.finalY+14;
   lista('2.     Agenda de reunión',objetivos.length?objetivos:(n.puntos||[]).map(p=>p.tema),14);
   const notas=[];
-  if(n.resumen)notas.push({content:'Resumen: '+n.resumen,styles:{fontStyle:'normal'}});
-  for(const p of n.puntos||[])notas.push('•   '+cap1(p.tema)+'. '+p.discusion);
-  if((n.pendientes||[]).length){notas.push({content:'Asuntos por resolver:',styles:{fontStyle:'bold'}});for(const p of n.pendientes)notas.push('•   '+p)}
-  notas.push({content:'Próxima reunión: '+(n.proxima||'Por definir'),styles:{fontStyle:'bold'}});
+  const B=t=>({content:t,styles:{fontStyle:'bold',textColor:0,cellPadding:{top:7,bottom:2,left:8,right:6}}});
+  if(n.resumen){notas.push(B('Resumen'));notas.push(n.resumen)}
+  if(arr(n.puntos).length){notas.push(B('Análisis por tema'));for(const p of n.puntos){notas.push({content:'•   '+cap1(p.tema)+(p.estado?'  ('+p.estado.replace(/\.$/,'').toLowerCase()+')':''),styles:{fontStyle:'bold'}});for(const x of ptsOf(p))notas.push({content:'–  '+x,styles:{cellPadding:{top:1.5,bottom:1.5,left:24,right:6}}})}}
+  notas.push(B('Acuerdos'));if(arr(n.acuerdos).length)n.acuerdos.forEach((a,i)=>notas.push((i+1)+'.  '+a));else notas.push('No se registraron acuerdos.');
+  if((n.pendientes||[]).length){notas.push(B('Asuntos por resolver'));for(const p of n.pendientes)notas.push('•   '+p)}
+  notas.push(B('Próxima reunión'));notas.push(n.proxima||'Por definir');
   room(80);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[['3.     Notas de reunión, decisiones y asuntos por resolver']],body:notas.map(x=>[x])});
   y=doc.lastAutoTable.finalY+14;
   // acciones
@@ -688,7 +717,7 @@ const renderEd=async()=>{const n=M.minuta;if(!n)return;const acc=getAcc();
   '<h2>Editar minuta</h2>'+
   '<label for="eObj">Objetivo</label><textarea id="eObj" rows="2" data-m="objetivo">'+esc(n.objetivo)+'</textarea>'+
   '<label for="eRes">Resumen</label><textarea id="eRes" rows="5" data-m="resumen">'+esc(n.resumen)+'</textarea>'+
-  '<h3>Puntos tratados</h3><div id="ePts">'+arr(n.puntos).map((p,i)=>'<div class="edrow" data-p="'+i+'"><input data-k="tema" aria-label="Tema" value="'+esc(p.tema)+'"><textarea data-k="discusion" rows="3" aria-label="Detalle">'+esc(p.discusion)+'</textarea><button data-delp aria-label="Quitar tema">×</button></div>').join('')+'</div>'+
+  '<h3>Análisis por tema (una idea por línea)</h3><div id="ePts">'+arr(n.puntos).map((p,i)=>'<div class="edrow" data-p="'+i+'"><input data-k="tema" aria-label="Tema" value="'+esc(p.tema)+'"><textarea data-k="analisis" rows="3" aria-label="Análisis, una idea por línea">'+esc(ptsOf(p).join('\n'))+'</textarea><button data-delp aria-label="Quitar tema">×</button></div>').join('')+'</div>'+
   '<button data-addp>Agregar tema</button>'+
   '<label for="eAcu">Acuerdos (uno por línea)</label><textarea id="eAcu" rows="4" data-ml="acuerdos">'+esc(arr(n.acuerdos).join('\n'))+'</textarea>'+
   '<label for="ePen">Asuntos por resolver (uno por línea)</label><textarea id="ePen" rows="3" data-ml="pendientes">'+esc(arr(n.pendientes).join('\n'))+'</textarea>'+
@@ -786,9 +815,12 @@ const showTab=t=>{tab=t;editing=false;$('#edMin').hidden=true;$('#doc').hidden=t
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
 /* ---------- mapa mental ---------- */
-const wrapT=(t,n)=>{const w=String(t).split(/\s+/),out=[];let c='';for(const x of w){if((c+' '+x).trim().length>n){if(c)out.push(c);c=x}else c=(c+' '+x).trim()}if(c)out.push(c);return out.slice(0,3).map((l,i,a)=>i===2&&w.join(' ').length>n*3?l.replace(/.{0,2}$/,'…'):l)};
+const wrapT=(t,n)=>{const w=String(t).split(/\s+/),out=[];let c='';for(const x of w){if((c+' '+x).trim().length>n){if(c)out.push(c);c=x}else c=(c+' '+x).trim()}if(c)out.push(c);return out};
 const mapSvg=()=>{const n=M.minuta||{};const acc=getAcc();
-  const br=(acc.length?acc.map(a=>({t:a.accion,st:a.estatus,leaves:lines(a.obs).map(o=>o.replace(/^Pendiente:\s*/,'Pendiente: '))})):arr(n.puntos).map(p=>({t:p.tema,leaves:sents(p.discusion).slice(0,3)}))).map(b=>({...b,leaves:b.leaves.length?b.leaves:['Sin detalle']}));
+  const br=arr(n.puntos).map(p=>({t:p.tema,leaves:ptsOf(p)})).map(b=>({...b,leaves:b.leaves.length?b.leaves:['Sin detalle']}));
+  if(arr(n.acuerdos).length)br.push({t:'Acuerdos',st:'Cumplida',leaves:n.acuerdos});
+  const ac=acc.filter(a=>!(a.accion==='Seguimiento general'&&a.compromiso==='GENERAL'));
+  if(ac.length)br.push({t:'Acciones',leaves:ac.flatMap(a=>lines(a.obs).map(o=>o+' — '+a.estatus))});
   if(arr(n.pendientes).length)br.push({t:'Asuntos por resolver',leaves:n.pendientes.slice(0,5)});
   if(n.proxima&&n.proxima!=='Por definir')br.push({t:'Próxima reunión',leaves:[n.proxima]});
   const LH=15,LP=12,X0=20,X1=270,X2=560,W=920;let y=20;const parts=[];const node=(x,yc,w,ls,cls)=>{const h=ls.length*LH+LP;parts.push('<rect class="'+cls+'" x="'+x+'" y="'+(yc-h/2)+'" width="'+w+'" height="'+h+'" rx="10"/>');ls.forEach((l,i)=>parts.push('<text class="'+cls+'t" x="'+(x+12)+'" y="'+(yc-h/2+LP/2+LH*(i+1)-3.5)+'">'+esc(l)+'</text>'));return h};
@@ -800,8 +832,8 @@ const mapSvg=()=>{const n=M.minuta||{};const acc=getAcc();
   for(const p of bpos){parts.push('<path class="lk" d="M'+(X0+210)+','+ry+' C'+(X1-30)+','+ry+' '+(X0+230)+','+p.yc+' '+X1+','+p.yc+'"/>');
     for(const l of p.lys)parts.push('<path class="lk" d="M'+(X1+240)+','+p.yc+' C'+(X2-20)+','+p.yc+' '+(X1+260)+','+l.yc+' '+X2+','+l.yc+'"/>')}
   node(X0,ry,210,rls,'r');
-  for(const p of bpos){node(X1,p.yc,240,wrapT(p.b.t,30),'b'+(p.b.st==='Cumplida'?' ok':''));for(const l of p.lys)node(X2,l.yc,340,l.ls,'l')}
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Inter,Arial,sans-serif" font-size="12.5"><style>.r{fill:#00a862}.rt{fill:#fff;font-weight:600;font-size:14px}.b{fill:#eafaf2;stroke:#00a862}.b.ok{fill:#00a862}.bt{fill:#0b0b10;font-weight:600}.l{fill:#fff;stroke:#c9d3cd}.lt{fill:#30343a}.lk{fill:none;stroke:#00a862;stroke-width:1.6;opacity:.7}</style><rect width="100%" height="100%" fill="#fff"/>'+parts.join('')+'</svg>'};
+  for(const p of bpos){node(X1,p.yc,240,wrapT(p.b.t,30),p.b.st==='Cumplida'?'k':'b');for(const l of p.lys)node(X2,l.yc,340,l.ls,'l')}
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Inter,Arial,sans-serif" font-size="12.5"><style>.r{fill:#00a862}.rt{fill:#fff;font-weight:600;font-size:14px}.b{fill:#eafaf2;stroke:#00a862}.k{fill:#00a862}.kt{fill:#fff;font-weight:600}.bt{fill:#0b0b10;font-weight:600}.l{fill:#fff;stroke:#c9d3cd}.lt{fill:#30343a}.lk{fill:none;stroke:#00a862;stroke-width:1.6;opacity:.7}</style><rect width="100%" height="100%" fill="#fff"/>'+parts.join('')+'</svg>'};
 const renderMap=()=>{if(!M.minuta){$('#mapSvg').innerHTML='<div class="empty">Sin minuta.</div>';return}$('#mapSvg').innerHTML=mapSvg()};
 $('#bMapPng').addEventListener('click',async()=>{const s=mapSvg();const img=new Image();const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
   img.onload=()=>{const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);URL.revokeObjectURL(u);c.toBlob(b=>dl('png',b,'image/png','Mapa mental'),'image/png')};img.src=u});
@@ -838,7 +870,7 @@ $('#fMore').addEventListener('change',async e=>{const v=e.target.value;e.target.
 $('#edMin').addEventListener('input',e=>{const t=e.target,n=M.minuta;if(!n)return;
   if(t.dataset.m){n[t.dataset.m]=t.value}
   else if(t.dataset.ml){n[t.dataset.ml]=lines(t.value)}
-  else if(t.closest('[data-p]')){n.puntos[+t.closest('[data-p]').dataset.p][t.dataset.k]=t.value}
+  else if(t.closest('[data-p]')){const pt=n.puntos[+t.closest('[data-p]').dataset.p];if(t.dataset.k==='analisis'){pt.analisis=lines(t.value);pt.discusion=pt.analisis.join(' ')}else pt[t.dataset.k]=t.value}
   else if(t.closest('[data-a]')){getAcc()[+t.closest('[data-a]').dataset.a][t.dataset.k]=t.value;n.accEdit=true;if(t.dataset.k==='estatus')t.className='st-'+ESTATUS.indexOf(t.value)}
   save()});
 $('#edMin').addEventListener('click',e=>{const n=M.minuta;if(!n)return;const b=e.target.closest('button');if(!b)return;
