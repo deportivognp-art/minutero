@@ -8,6 +8,7 @@ Abre la página publicada en Chrome o Edge de computadora y permite el micrófon
 
 - **Grabar:** captura nombre, fecha, lugar, asistentes y orden del día; marca momentos como acuerdo, tarea o importante.
 - **Revisión:** corrige el texto y palomea los 5 puntos; al completarlos se arma la minuta.
+- **Editar y seguimiento:** en la minuta, "Editar minuta y seguimiento" permite corregir el texto y anotar el estatus (Pendiente, En proceso, Cumplida, Cancelada) y el avance de cada acción; también trae las acciones abiertas de una junta anterior. El seguimiento sale en el PDF.
 - **Minuta:** descarga el PDF con la plantilla BESCO (si faltan asistentes, la app los pide antes), o copia y descarga en Word o `.md`. Sin conexión a Claude, el resumen se arma automáticamente de la transcripción.
 - **Copiar transcripción para el asistente:** para pegarla en Claude con el skill `minuta-juntas` y obtener la minuta en PDF con la plantilla BESCO.
 
