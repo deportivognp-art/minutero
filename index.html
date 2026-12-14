@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minutero</title>
-<meta name="claude:search" content="Grabadora de juntas que transcribe en vivo lo que se dice, permite revisar y corregir la transcripción al terminar y, una vez aprobada la revisión, redacta en automático la minuta (o copia la transcripción para un asistente aparte) con acuerdos, tareas, responsables y fechas. Parecida a un asistente de notas de reuniones o grabadora con IA. Diseño blanco con banda verde y botón de grabar grande.">
+<meta name="claude:search" content="Grabadora de juntas que transcribe en vivo lo que se dice, permite revisar y corregir la transcripción al terminar y, una vez aprobada la revisión, redacta en automático la minuta y la descarga en PDF con formato de acta (encabezado, asistentes, agenda, notas y acciones acordadas) con acuerdos, tareas, responsables y fechas. Parecida a un asistente de notas de reuniones o grabadora con IA. Diseño blanco con banda verde y botón de grabar grande.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,10 @@ main{padding-block:28px 60px}
 .ln b{font-size:14px;color:var(--gd);font-weight:600;padding-top:2px;overflow-wrap:anywhere}
 .ln .tx{overflow-wrap:anywhere}
 .ln .tg{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--g);color:#fff;white-space:nowrap}
+.meta4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:16px}
+.asr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.asr button{padding:0}
+@media(max-width:600px){.asr{grid-template-columns:minmax(0,1fr) 44px}.asr input:not(:first-child){grid-column:1}}
 .ln .tg.accion{background:#0b0b10}.ln .tg.importante{background:#c9820a}
 .ln.partial .tx{color:var(--mute);font-style:italic}
 @media(max-width:600px){.ln{grid-template-columns:48px minmax(0,1fr) auto}.ln b{grid-column:2}.ln .tx{grid-column:2/-1}}
@@ -191,6 +195,20 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
         <button id="bBack" style="width:100%;margin-top:6px">Volver a grabar</button>
       </div>
     </div>
+    <div class="panel" style="margin-top:24px">
+      <h2>Datos para la minuta en PDF (plantilla BESCO)</h2>
+      <div class="meta4">
+        <div><label for="tNum">Número de minuta</label><input id="tNum" data-tp="numero" placeholder="01"></div>
+        <div><label for="tHora">Horario</label><input id="tHora" data-tp="horario" placeholder="11:00HRS"></div>
+        <div><label for="tLider">Líder de reunión</label><input id="tLider" data-tp="lider" placeholder="Ing. Juan Pérez"></div>
+        <div><label for="tElab">Quién elabora la minuta</label><input id="tElab" data-tp="elabora" placeholder="María López"></div>
+        <div><label for="tCont">Contrato</label><input id="tCont" data-tp="contrato" placeholder="GNP"></div>
+        <div><label for="tAsig">Asignado</label><input id="tAsig" data-tp="asignado" placeholder="GRUPO BESCO"></div>
+      </div>
+      <h3 style="font-size:17px;margin-bottom:8px">Asistentes</h3>
+      <div id="asis"></div>
+      <button id="bAddAs">Agregar asistente</button>
+    </div>
   </main>
 </section>
 
@@ -198,7 +216,8 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 <section id="sMin" hidden>
   <main class="wrap">
     <div class="bar">
-      <button id="bCopy" class="pri">Copiar minuta</button>
+      <button id="bPdf" class="pri">Descargar PDF (plantilla BESCO)</button>
+      <button id="bCopy">Copiar minuta</button>
       <button id="bDoc">Descargar Word</button>
       <button id="bMd">Descargar .md</button>
       <button id="bRegen">Volver a redactar</button>
@@ -208,6 +227,9 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
   </main>
 </section>
 
+<dialog id="dAsis"><h2>Faltan los asistentes</h2><p>No se registraron asistentes al inicio de la junta. Escríbelos antes de crear el PDF, uno por línea: <b>Nombre, Puesto, Empresa</b>.</p>
+<textarea id="fAsisTxt" rows="6" placeholder="Ing. Juan Pérez, Jefe de departamento, GNP&#10;María López, Gerente de Servicio, Grupo Besco"></textarea>
+<div class="row" style="justify-content:flex-end;margin-top:12px"><button id="bAsisCancel">Cancelar</button><button id="bAsisSkip">Crear PDF sin asistentes</button><button id="bAsisOk" class="pri">Agregar y crear PDF</button></div></dialog>
 <dialog id="dHist"><h2>Mis juntas</h2><div class="hist" id="hist"></div><div class="row" style="justify-content:flex-end"><button id="bCloseH">Cerrar</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -292,7 +314,7 @@ const micMsg=c=>{const m={
   none:'Este navegador no tiene reconocimiento de voz. Usa Chrome o Edge en computadora; mientras tanto el reloj corre y puedes escribir abajo.'
  };const t=m[c]===0?m.not_granted:m[c]||('No se pudo usar el micrófono ('+c+'). Intenta de nuevo o escribe las notas.');$('#micHint').textContent=t;toast('Micrófono: revisa el mensaje bajo el botón')};
 const setRecUI=()=>{const b=$('#bRec');b.classList.toggle('live',recording);$('#bars').classList.toggle('on',recording);$('#recTxt').textContent=recording?'Pausar':(M.elapsed?'Continuar':'Grabar');b.setAttribute('aria-label',recording?'Pausar grabación':'Iniciar grabación')};
-const startTimer=()=>{t0=Date.now();recording=true;tick=setInterval(()=>$('#clock').textContent=fmt(now()),500);setRecUI()};
+const startTimer=()=>{t0=Date.now();if(!M.startAt)M.startAt=t0;recording=true;tick=setInterval(()=>$('#clock').textContent=fmt(now()),500);setRecUI()};
 const stopTimer=()=>{if(!recording)return;M.elapsed=now();recording=false;clearInterval(tick);$('#clock').textContent=fmt(M.elapsed);setRecUI();save()};
 const stopRec=async()=>{stopTimer();if(dict){try{await dict.stop()}catch{}}if(partial){addLine(partial);partial=''}};
 $('#bRec').addEventListener('click',()=>{
@@ -346,7 +368,7 @@ const renderRev=()=>{
   $('#edit').innerHTML=M.lines.map((l,i)=>'<div class="ln" data-i="'+i+'"><time>'+fmt(l.t)+'</time><select aria-label="Quién habla" data-k="who">'+[...new Set([l.who,...opts])].map(n=>'<option'+(n===l.who?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><textarea rows="1" data-k="text" aria-label="Texto">'+esc(l.text)+'</textarea><button data-del aria-label="Borrar línea">×</button></div>').join('')||'<div class="empty">Sin líneas.</div>';
   $('#checks').innerHTML=CHECKS.map(([k,t])=>'<label class="check"><input type="checkbox" data-c="'+k+'"'+(M.checks[k]?' checked':'')+'> '+esc(t)+'</label>').join('');
   $('#fExtra').value=M.extra||'';$('#fAuto').checked=M.auto!==false;
-  updProg();
+  updProg();renderTpl();
 };
 const updProg=()=>{
   const n=CHECKS.filter(([k])=>M.checks[k]).length,all=n===CHECKS.length;
@@ -387,21 +409,79 @@ Transcripción:
 ${tr}`;
 };
 const localMinuta=()=>{
-  const by=t=>M.lines.filter(l=>l.tag===t&&l.text.trim()&&l.text!=='(momento marcado)').map(l=>l.text.trim());
-  const ag=M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
-  const imp=by('importante');
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const STOP=new Set('para como esta este esto estos estas pero porque sobre entre desde hasta donde cuando tambien todos todas tiene tienen hacer hace vamos queda quedan seria solo cual cuales mismo misma ellos ellas nosotros usted ustedes algo nada muchas mucho poco bien bueno buenos buenas gracias entonces ahorita favor tengo tenemos estamos estan dias'.split(' '));
+  const words=s=>norm(s).match(/[a-zñ]{5,}/g)?.filter(w=>!STOP.has(w))||[];
+  const clean=s=>s.replace(/^((s[ií]|no|ok|okay|perfecto|de acuerdo|entendido|bueno|claro|exacto|correcto|pues|oye|mira)[,.:!]\s+)+/i,'').replace(/\s+/g,' ').trim();
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const end=s=>/[.!?]$/.test(s)?s:s+'.';
+  const DIA=/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(\s+\d{1,2})?\b|\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|\b(ma[nñ]ana|hoy|esta semana|la pr[oó]xima semana|fin de mes)\b/i;
+  const RX={
+    acuerdo:/\b(acord|aprob|autoriz|de acuerdo,? (se|lo|la|aprob)|se decid|decidimos|queda(mos)? en|se define|definimos|se va a quedar)/i,
+    tarea:/\b(me encargo|programo|programa(r|mos)?|enviar|env[ií]o|mand(ar|o)|entreg(ar|o|amos)|necesito|hay que|tienes? que|tenemos que|vamos a|se va a|voy a|realizar|cotiza|solicit|a m[aá]s tardar|pendiente de|revisar[aá]?|instalar|cambiar|limpiar|terminar|lo hago|lo hacemos|lo reviso)/i,
+    pendiente:/\b(pendiente|falta(n)?|en espera|no se ha|sin resolver|por definir|queda(n)? por|quedan \w+ |todav[ií]a no|a[uú]n no|depende de|si llega)/i,
+    proxima:/\b(nos vemos|pr[oó]xima (reuni[oó]n|junta|sesi[oó]n)|siguiente (reuni[oó]n|junta)|volvemos a reunir)/i,
+    dato:/\d|por ciento|%|\$|pesos|millones/i
+  };
+  const FILL=/^(siguiente punto|pasamos a|arrancamos|empezamos|buenos d[ií]as|buenas tardes|gracias|perfecto|muy bien)\b/i;
+  let k=0;const L=[];
+  for(const l of M.lines){if(!l.text.trim()||l.text==='(momento marcado)')continue;
+    for(let sen of l.text.replace(/¿[^?]*\?/g,' ').split(/(?<=[.!?;])\s+/)){sen=clean(sen.trim());
+      const nw=sen.split(' ').length;if(nw<3||(nw<4&&!l.tag))continue;if(FILL.test(sen)&&sen.split(' ').length<7)continue;if(/\?$/.test(sen))continue;
+      L.push({...l,i:k++,tx:sen.replace(/[,;:]\s*$/,'')})}}
+  const score=l=>(l.tag?4:0)+(RX.acuerdo.test(l.tx)?3:0)+(RX.tarea.test(l.tx)?2:0)+(RX.dato.test(l.tx)?2:0)+(DIA.test(l.tx)?1:0)+Math.min(l.tx.split(' ').length,25)/12;
+  const isQ=l=>/\?\s*$/.test(l.tx)&&!l.tag;
+
+  // temas: orden del día o bloques de la junta
+  let ag=M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
+  const groups=new Map();
+  if(ag.length){
+    const kw=ag.map(a=>new Set(words(a)));
+    let cur=0;
+    for(const l of L){
+      const w=words(l.tx);let best=-1,bs=0;
+      kw.forEach((k,j)=>{const s=w.filter(x=>k.has(x)||[...k].some(y=>y.slice(0,5)===x.slice(0,5))).length;if(s>bs){bs=s;best=j}});
+      if(best>=0)cur=best;
+      (groups.get(cur)||groups.set(cur,[]).get(cur)).push(l);
+    }
+  }else{
+    const n=Math.max(1,Math.min(5,Math.round(L.length/6)));const size=Math.ceil(L.length/n)||1;
+    const freq={};for(const l of L)for(const w of new Set(words(l.tx)))freq[w]=(freq[w]||0)+1;
+    for(let j=0;j<n;j++){const part=L.slice(j*size,(j+1)*size);if(!part.length)continue;
+      const f={};for(const l of part)for(const w of words(l.tx))f[w]=(f[w]||0)+1/(freq[w]||1)+(freq[w]>1?.3:0);
+      const top=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>e[0]);
+      ag.push(top.length?cap(top.join(' y ')):'Tema '+(j+1));groups.set(ag.length-1,part)}
+  }
+  const puntos=ag.map((t,j)=>{
+    const g=(groups.get(j)||[]).filter(l=>!isQ(l));
+    const key=[...g].sort((a,b)=>score(b)-score(a)).slice(0,3).sort((a,b)=>a.i-b.i).map(l=>end(cap(l.tx)));
+    const fin=g.some(l=>l.tag==='acuerdo'||RX.acuerdo.test(l.tx))?' Se tomó un acuerdo.':g.some(l=>RX.pendiente.test(l.tx))?' Quedó pendiente.':'';
+    return{tema:cap(t),discusion:key.length?key.join(' ')+fin:'Sin registro en la transcripción.'};
+  });
+
+  const used=new Set();
+  const pick=(f)=>L.filter(l=>!used.has(l.i)&&!isQ(l)&&f(l)).map(l=>{used.add(l.i);return l});
+  const acuerdos=pick(l=>l.tag==='acuerdo'||(!l.tag&&RX.acuerdo.test(l.tx))).map(l=>end(cap(l.tx)));
+  const tareas=pick(l=>l.tag==='accion'||(!l.tag&&RX.tarea.test(l.tx)&&(DIA.test(l.tx)||/\b(me encargo|programo|a m[aá]s tardar|necesito|hay que|tenemos que)\b/i.test(l.tx)))).map(l=>({tarea:end(cap(l.tx)),responsable:'Por definir',fecha:cap((l.tx.match(DIA)||['Por definir'])[0])}));
+  const pendientes=pick(l=>RX.pendiente.test(l.tx)).map(l=>end(cap(l.tx)));
+  const prox=L.filter(l=>RX.proxima.test(l.tx)).pop();
+
+  const top=[...L].filter(l=>!isQ(l)).sort((a,b)=>score(b)-score(a)).slice(0,3).sort((a,b)=>a.i-b.i).map(l=>end(cap(l.tx)));
+  const dur=fmt(M.elapsed||(M.lines.at(-1)?.t||0));
+  const resumen=`Junta de ${dur} en la que se trataron ${ag.length} ${ag.length===1?'tema':'temas'}: ${ag.map(cap).join('; ')}. `+
+    (top.length?'Lo más relevante: '+top.join(' '):'')+
+    ` En total se registraron ${acuerdos.length} ${acuerdos.length===1?'acuerdo':'acuerdos'}, ${tareas.length} ${tareas.length===1?'tarea':'tareas'} y ${pendientes.length} ${pendientes.length===1?'pendiente':'pendientes'}.`;
+
   return{titulo:M.title||'Minuta de junta',
-    objetivo:ag.length?'Tratar: '+ag.join('; ')+'.':'Por definir',
-    resumen:'Junta de '+fmt(M.elapsed||(M.lines.at(-1)?.t||0))+' con '+M.lines.length+' intervenciones registradas. '+by('acuerdo').length+' acuerdos y '+by('accion').length+' tareas marcados durante la revisión. Minuta armada sin IA a partir de las marcas.',
-    puntos:(ag.length?ag:['Temas generales']).map((t,i)=>({tema:t,discusion:i===0&&imp.length?'Puntos importantes: '+imp.join(' / '):'Ver acuerdos y tareas.'})),
-    acuerdos:by('acuerdo'),
-    tareas:by('accion').map(t=>({tarea:t,responsable:'Por definir',fecha:(t.match(/\b(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+\d{1,2}\b|\b\d{1,2}\s+de\s+\w+/i)||['Por definir'])[0]})),
-    pendientes:[],proxima:'Por definir'};
+    objetivo:M.agenda.trim()?'Tratar: '+M.agenda.split(/[;\n]/).map(x=>x.trim()).filter(Boolean).join('; ')+'.':'Dar seguimiento a: '+ag.join('; ')+'.',
+    resumen,puntos,acuerdos,tareas,pendientes,
+    proxima:prox?end(cap(prox.tx)):'Por definir',
+    sinIA:true};
 };
 const generate=async()=>{
   if(busy)return;
   if(!M.lines.some(l=>l.text.trim())){toast('La transcripción está vacía');return}
-  if(!sample){M.minuta=localMinuta();save();setStage('min');toast('Minuta armada con tus marcas (sin IA)');return}
+  if(!sample){M.minuta=localMinuta();save();setStage('min');toast('Minuta lista (automática, sin IA)');return}
   busy=true;$('#bApprove').disabled=true;$('#spin').hidden=false;$('#waitTxt').textContent='Revisión aprobada. Redactando la minuta…';
   ctl=new AbortController();
   try{
@@ -423,6 +503,7 @@ const renderMin=()=>{
   $('#doc').innerHTML=
    '<h1>'+esc(n.titulo||M.title||'Minuta de junta')+'</h1>'+
    '<div class="sub">'+esc(d)+(M.place?' · '+esc(M.place):'')+' · Duración '+esc(fmt(M.elapsed||(M.lines.at(-1)?.t||0)))+'</div>'+
+   (n.sinIA?'<p class="note">Minuta automática sin IA, tomada de la transcripción. Revisa la redacción; para la versión completa usa “Copiar transcripción para el asistente”.</p>':'')+
    '<div class="kpis"><div><strong>'+arr(n.acuerdos).length+'</strong><span>acuerdos</span></div><div><strong>'+arr(n.tareas).length+'</strong><span>tareas asignadas</span></div><div><strong>'+M.people.length+'</strong><span>asistentes</span></div></div>'+
    '<h2>Objetivo</h2><p>'+esc(n.objetivo)+'</p>'+
    '<h2>Asistentes</h2><ul>'+(M.people.map(p=>'<li>'+esc(p)+'</li>').join('')||'<li>Por definir</li>')+'</ul>'+
@@ -443,6 +524,107 @@ $('#bMd').addEventListener('click',()=>dl('md',toMd()));
 $('#bDoc').addEventListener('click',()=>dl('doc','<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:20pt}h2{font-size:13pt;color:#008a50;border-bottom:1px solid #00a862}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left}.kpis{display:none}</style></head><body>'+$('#doc').innerHTML+'</body></html>'));
 $('#bRegen').addEventListener('click',()=>{setStage('rev');generate()});
 $('#bToRev').addEventListener('click',()=>setStage('rev'));
+
+
+/* ---------- datos de la plantilla BESCO ---------- */
+const tplDef=()=>({numero:'01',horario:'',lider:'',elabora:'',contrato:'GNP',asignado:'GRUPO BESCO'});
+const asisFromPeople=()=>M.people.map(p=>{const m=p.match(/^([^(,]+)[(,]\s*([^),]+)\)?\s*,?\s*(.*)$/);return m?{nombre:m[1].trim(),puesto:m[2].trim(),empresa:(m[3]||'').trim()}:{nombre:p.trim(),puesto:'',empresa:''}});
+const ensureTpl=()=>{M.tpl={...tplDef(),...(M.tpl||{})};if(!M.tpl.horario&&M.startAt){const d=new Date(M.startAt);M.tpl.horario=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'HRS'}
+  if(!Array.isArray(M.asis))M.asis=[];
+  for(const a of asisFromPeople())if(!M.asis.some(x=>x.nombre.toLowerCase()===a.nombre.toLowerCase()))M.asis.push(a);};
+const renderTpl=()=>{ensureTpl();
+  document.querySelectorAll('[data-tp]').forEach(e=>e.value=M.tpl[e.dataset.tp]||'');
+  $('#asis').innerHTML=M.asis.map((a,i)=>'<div class="asr" data-a="'+i+'"><input data-f="nombre" placeholder="Nombre" aria-label="Nombre" value="'+esc(a.nombre)+'"><input data-f="puesto" placeholder="Puesto" aria-label="Puesto" value="'+esc(a.puesto)+'"><input data-f="empresa" placeholder="Empresa" aria-label="Empresa" value="'+esc(a.empresa)+'"><button data-del aria-label="Quitar asistente">×</button></div>').join('')||'<div class="empty" style="padding:10px">Sin asistentes. Agrégalos aquí o te los pediré al crear el PDF.</div>';
+};
+document.querySelectorAll('[data-tp]').forEach(e=>e.addEventListener('input',()=>{ensureTpl();M.tpl[e.dataset.tp]=e.value;save()}));
+$('#asis').addEventListener('input',e=>{const r=e.target.closest('[data-a]');if(!r)return;M.asis[+r.dataset.a][e.target.dataset.f]=e.target.value;save()});
+$('#asis').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;const i=+e.target.closest('[data-a]').dataset.a;const n=M.asis[i].nombre;M.asis.splice(i,1);M.people=M.people.filter(p=>!p.startsWith(n));save();renderTpl()});
+$('#bAddAs').addEventListener('click',()=>{ensureTpl();M.asis.push({nombre:'',puesto:'',empresa:''});renderTpl();$('#asis').lastElementChild.querySelector('input').focus()});
+
+/* ---------- PDF con la plantilla ---------- */
+const LOGO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEA3ADcAAD/4QBaRXhpZgAATU0AKgAAAAgABQMBAAUAAAABAAAASgMDAAEAAAABAAAAAFEQAAEAAAABAQAAAFERAAQAAAABAAAh1VESAAQAAAABAAAh1QAAAAAAAYagAACxj//bAEMACAYGBwYFCAcHBwkJCAoMFA0MCwsMGRITDxQdGh8eHRocHCAkLicgIiwjHBwoNyksMDE0NDQfJzk9ODI8LjM0Mv/bAEMBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIAJsBbgMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APf6KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiobi7t7RN9xMkS+rtiqMfiLSpXCC9jBPTdwPzNAGpRSK6soZSCD0IpaAILq5S1hMjnAFeKeJPi5run+Iry2082jWsT7UEkRJ/MEV6p4rk8vSZP9018uai5l1O4cnJaQ81z4iTilY9rJcPTrVJe0V0keqeN/iXq0FvpcWl3Yt55LcS3JRAckgcDOcDrWro/xbiuPB9zNeMq6taxEEY4kOMBx+PUV4xqdybm9LZyFVUX6AVTrB15KTaPZhlNGph4xkrPe56T4c+K/iNvENmmqX4ns3kCSJ5Ma8HvkKDxVnxx8S9bg8TyQaPftb20KBSoRWDP3PIPtXmEMhhnjlHVGDCnXM7XN1LOx+aRyx/E1Ptpctrm39mUPrCmoq1np5/1c+jvhf4g1HxD4akutUufPnSYoG2KvH4AVT+JHjC70XSCumXBgu/MXDgA8Z54INVvgr/yKFx/18N/KuY+K/wDrV/3q9bL0p1IKWp8ZmsVTq1VDSzZzZ+JvjADI1l+P+mSf/E19JWchls4ZGOWaNST6nFfIB+6a+nbzxnoPhzTbVdRv0SUxLiJAXfp/dHNevmuHSlBUo6u+yPIwVV2k5s6iivPR8ZfCxfBF8Bn73kDH/oWa6rRPFOjeIo9+mX0cxHJj+64+qnmvJqYatTV5xaR2xqwk7RZsUUU2SRIkZ5HVUUZLMcACsTQdRXG6p8UPCulzNC9+1xIvUW0ZkA/Hp+tZ8fxk8Ks4DG+jH95rfI/Qk10RwleSuoMydemnZyPQqKyNF8TaN4gi36ZfxTnGSgOHX6qeRWvWEouLtJWNE01dBRUF3e2thbtcXdxHBCgyzyMFA/OuNvPi34TtJWjW7nuCpwTBCSPzOAaunRqVPgi2TKpGHxOx3NFeeD4y+FiwBF+o9TAOPyat3RvH/hvXZRFZ6kgmPAimBjY/QHr+FXPC1oK8osUa1OTsmdNRRRWBoFFYWteMdA8P5Go6jFHIP+WS/O//AHyOa5pvjL4WDEAX7D1EA5/Nq3hhq1RXjFszlWpx0bPQqK4rT/ir4U1CZYvtz27t0+0RFB+fI/WuyhmiuIllhkWSNhlWU5BHsaipSnTdpqxUZxl8LuPoorP1TXdL0WHzdRvoLZe3mOAT9B1NQk5OyG2lqzQorgJvjF4Uicqkt5MP7yW5A/8AHiKfa/F7wncyBHuLm3JPWWAgfmM10fU69r8jM/b0r25kd5RVWw1Ky1S3E9jdQ3ER/iicMP0q1XO007M1TvsFRTzLBEXc4AqWuN8c62LDTmjRvnf5RSA5rxN8QNSGptBpVwIYI+CQiksfxFauneMbjT/CZvdQnNxeSE+WGA59OleWklmJJySeTVi7u2uBGmT5ca7VFXYm53GhfEPUbnWEGpzQR2m0lgkYH69aZqvxN1A6jnTEiW1TjEqZL+/tXA1NZ25uryGBRku4WiyFdnvug38+p6Nb3lxEsckq5KqcgVPqV6un6fNdMM+WuQPU9qTS7cW2nwxDoqgUzWbN7/Sri3jOJGX5fqOags567hksdMGrXax3V9Ky8TDKRg9lFPv76ewiie7g0y5hkYIY4h83PpmnX0r634fW2hjJu43USwHhlx1/Cn3eh/YdQs7/AE60V9hCywjHT+8M96BEmxtBvrd4Gb+z7ltrRMc+Ux6Ee3tXRqQygjoa5/UJ/wC1tQt7C1+ZInEk8g5CY6DPrXQKu1AvoMUDOX8by+XpEn+7XzBMczu3qxP619IfEWby9Gm5/gP8q+bScnNcmKex9Nw7H+I/T9RDycmiiiuM+mCilZSpAPpmkoBNNXR798Ff+RQuP+vhv5VzHxX/ANav+9XT/BX/AJFC4/6+G/lXMfFf/Wr/AL1e7lv8SmfnWc/xqvqzy+tODStR1PNx5csm7ne2SWrNADMATgE4z6V9SaHoFja6VbosKkeWO3tX0eZ4ueHSUN2eBhKEarfNsj5ludNubQkSRkY9RTLG+udNvI7uzmeGeM5V0OCK968c+GrV7B5o4wrAZ4FeASrsmdP7rEVGW4ueJ5oVdSsXQjStKGh9LeDvFqeIPC0d/MVFxH8k4HQMO/415L8RPHd3rWoS6baTNHYRHawU480+/t7VB4M1OWy8PawquQpAIHoa4h2LuzHqxJNRhMFCOKm7aR2+Y61eTox8yxZ6fc37lbeJnx1IHSp7nRry0GZYmX6itTw74wm8OW7xQ2FpOXbcXmzn6cVd1P4h3OqQGOXS7FM903Z/nW1d451P3VlEzp/V+T373OVtLu50+7S5tZpIZ4zlXRsEV9E+DfGq6/4XN5cFReQfJOBxk/3sehr5ylk82Vn2hdxzgV2/w0lle51OzjY4kt95A9j/APXqcyoqph/aSXvIeEqONXlWzKfj/wAUXev65LC0rC0gbakQPGe5+tc/pulXGqyMluu5lGSB1qzr2nzWupTFkIDMT0rKR3icMjMjDoQcEVthnGeGUaErOxFVONVuoro1bvw7fWalpYnA+lZ0VtcPMEijcyZ42jvV6LxJrEUfl/b5pE/uzHzB/wCPZrS0nxalncq99pkFwueTH8jf4VCjjqSeqn+BTeHn3ie1/Dm71l/Daw63E6yQ4EcjsCXT3+lYfxK8ey6PbjT9NfbdTA5kHVF9R71v6D4k0nV/Dr3OlyEeWMSRPw8Z9x/WvCPF92954juZHJODgfSvKwdFVsW/aRtbWx2V6ns6C5HfzMYtNdTkszyzSHJJJZmNaB0DUFi8xoGA+lb/AMMNNg1Pxckc6hlSNnAPqK99k0Kye3MfkL09K7Mxx9SjU9nS0MMLhoVI80z5SlieFyrjBFd/8L/F97pOsxaZK8kun3DbSpBPlHsw9BXaap8MYb27MigAE+lbWi+E08PQNIp6CuWpmiq0fZ1I3ZtHBuE+aLsL468ax+GdLYw7Wu5PliU+vrXzzqOp3urXj3d9cSTzOclnOcew9BXS/EXUJb3X9rMSkY+UVl+D9Nj1bxVY2UvKSPyPpzXfl9KFDDe2a1tc5sTOVSr7PoUodHvZk3rA+31xVee0mtziRCp9DX1LbeHdPht1jECdPSuH8d+ErUWrzwxgEDsK89ZvX57u1ux1PA0+W3U8f0HxDqPhzUEvNPnaNgfmTPyuPQjvX0v4X8Q2/ibQ4NRg4LDEif3GHUV8ryp5czp/dYivYPgfcuY9TtixKAq4Hoeld2aUIToe2Ss9PxObB1JRqez6HrdzMIIGcnAArxDxdqx1PV3CtmOM4H1r0bxzrI0/TGRW+dwQBXjTMXYsxySck187FHqtiUUUVRAV03gWwN54jjcjKwjcfrXM133wxurZNRntpMLO4yhJ6j0pPYa3PVlG1QBS0UVBZQvdHs79xJLGVlHSWNirfmKqnw9E/wAs17fSp/cac4/StmigCC1s7eyhEVvEsaDsoqeiigDzf4pT7NImGf4SK+fK90+LDO+nSIgJJHFeHRRPNKsUalnY4AA71xYq7kj6rIHGNGcm+v6DKns7drq8igQZLsBRdwG2nMTfeUc/Wuo+H+mG91O5uSvyW0XX/abp/I1jGDc+U9avioxwrrLaxzmqRCDUJYx0U4pdN02XU7gwxdcZzipdeGNauR6NXpnwa0GO8tr++nTcpdY0J9hk/wAxVxgpVbHJVxEqGXKpF62R1Xwm0270vw3c295CY5BOSM9CMdR7Vx3xX/1q/wC9XtkFqltFsQcYrxf4pwSzTARoWw2eK9fBWp1oX2R8Vjakq/PN7s8rr6J8BePNM1rRre0ubqODUYUEbxysF347rnrmvBbbSL65YeXbswzzSXem3FrIcxsMdiORX0GNeFxNqcp2fRnj0FWpXko6Hv3xA8Q6dp+kSJJdRGUqdsasCzH6V86yOZJGc9WJNO8mZ2A8t2P0rrPC3ge81i8ja4RktwQSO5pYeOHwMXJzu2Oq6uIaSjYueHtGmTwhc3joR55wvHVRXDSoY5nQ9QSK+oT4ehXQxZIiqFTaABgCvEPFnhC6sbx5EiJUnsK4cLmKjiJTntL8DprYVukox3RQ8I6fp+rXDWd3dR28x5jMmAG9snvXaX3w5ttOtWuLu5jihUZLuQBivKntpozgxsCPalP2mQBG81h2ByRXXWwtKvP2katk/wCu5hTrTpx5HC5ovd6XHeOv2RnhVsK6sMsPXGK9c+HF7pNzY3E9tYyQiEbWkkRRu9gR1ryvRPCeoaxcogjaOInliOa9xsfC39n+GlsbYbNq9u59TXHj3hoR5Kbbfqb4ZVZPmmrL0PNPFHjPRb25miTQ5xKjFW8yRV5H0zWRoWkWPidpY4SlrdKflhZ87x7Z60zxP4bvra/kleNjk8nHWuZME0bfcYEelbUaWDrU/cfLL1IqTrwn7yujrtT8AX+no0jIdq9TXHyp5crJnODip3nv5VCSTXLr2VnYj8qtab4fv9TnWOKFgCcbiK7MOlhrupWujCrerpCFjpfhiLhtWvVj3eUbch/TrxWB4ot2g1mUsPvGvc/A3hGLQdKKFcyyjMjkcsa5Xx74MlmdriBCe/ArzHmEVjPbRWmx1rDN0OR7nnXg3Xx4b8TWuoOCYlOyUDrtPWvpCz8TaLf2i3Ntqdq8ZGf9aAR9QelfLlzp1zbOVeJhj2quIpR0RvyruxFDDY1qpGdmc1KpVoe643PYvH/xOkt3jsvD96omV90s0eGGPTuDXP6P8SfF2qX0OnNLbXJmYL88ABA+q4rhrTSr29kCQwMSfXivZPh54EGmH7bcjdcMMZI+6PQVlW+p4ajyq0pFw9vVqc2yPOPHFq8WrtIR1PNYmjapLo2sWuowgF4HDAevrXtfjnwab+NpYEywHavGL7RLyylZXiYYPpU5fjqfsvYVtB4rDz5/aQPpDQvGuha7ZJNb6hAkhHzwyuEdT6YNc38Q/F+k2mmvbxXUU9ywwscThj+OOleCeVKD9xs/SpYbK5uH2xwuxPtTWW4ZS53U93toDxVZx5eXUhdi7sx6scmvcfhLpL6VoM9/Ou17k7gD2UdK5Dwf8PJ767juL9P3anITHB+teneJL2LQdCMMWFO3aAKjMsdCpH2NLYrC4aUX7SZwXjTVzqOrGJWzHEf1rmaWWRnZ5HJLEkk1HGWZAzcE9q8haHaOZgqkmjPGTxT2tppYfMSMsinmtfRvDVzrSyfIyxqO460rhYxQQwyDkV0fgzTZr3X4JUd40hYMWXr9KoR+Fr+G/NokZKFuCe1eweF/D8WkWKDaN+Mk+ppN6DSOhXoKWiipKCiiigAooooA5vxN4cj1m1ZSPmxXDWHw4isLhrx4yZVUhfT64r12msisMEUmk9yozlG/K7XPmzVfB2oXetyFUYI7dducV6b4Q8G/2H4cni3GSWY72ZlwemMV6B9it927ylz64qYIoXAAxUqnFPmS1OieNrzpKjKXurpofNuueD7+41txFHtLtySDivZvh7oDeHvDUdpIytIWLuwGMk/5FdI2n2zvvaJd3rirCIqDCjAoVOKlzLcU8ZWnRVGT91DutZN/4fstRbdPGGPuK1qKs5jDtfC2nWh/dwr+VQX/AIN0y+JLwrn6V0dFAHHwfD7SoZA/lKfwrpLPTbeyQLDGq49BVyigAqpd6bbXqFZo1bPqKt0UAclc+AdKuGLeUoz7VHD8PdKifd5SmuxooAzrHRrOwUCGJRj2rQwMYxS0UAUL3SLS+UiaJTn2rAuPh/pUzZ8pR+FddRQBxsXw70qNsmMH8K3LDw9YWGPKhUEd8VrUUAIAFGAMCmSwxzKVdQQfWpKKAOdvvB2mXrFmhUE+1Zo+HOlB8+WK7SigDCsPCmnWBBjhXI9q20jWNQqgAU6igBrIrjDAEVkX3hrT77PmQrk+1bNFAHGSfDrSnfPlrV6y8FaXZsCsKkj2rpaKAIIraK2jxEgGPQV5n45sNS1C5UQxsyqeB2r1Oo2hjY/MgP4UAeGxeF72OzaaeI7scLisy10m/ubryFt2XnG4jivoN7SF12tGMfSok0y0jbcsKg/Sndisc7oXhS3h0aKCZAzYyxx1Nb1jpUFgm2NABV4AKMClpDK32C383zPLG71xVkDAwKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z';
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)});
+const libs=async()=>{if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');if(!window.jspdf.jsPDF.API.autoTable)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')};
+const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const fechaLarga=()=>{const m=(M.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+' de '+MES[+m[2]-1]+' de '+m[1]:'Por definir'};
+const sents=t=>String(t||'').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>3);
+const accionesDe=n=>{
+  const pts=(n.puntos||[]).map(p=>({accion:p.tema,obs:[],ev:false,kw:new Set((String(p.tema)+' '+p.discusion).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').match(/[a-zñ]{5,}/g)||[])}));
+  if(!pts.length)pts.push({accion:'Acuerdos de la junta',obs:[],ev:false,kw:new Set()});
+  const place=(txt,ev)=>{const w=txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').match(/[a-zñ]{5,}/g)||[];let b=0,bs=-1;pts.forEach((p,i)=>{const s=w.filter(x=>p.kw.has(x)).length;if(s>bs){bs=s;b=i}});pts[b].obs.push(txt);if(ev)pts[b].ev=true};
+  for(const a of n.acuerdos||[])place(String(a),false);
+  for(const t of n.tareas||[])place(String(t.tarea).replace(/\.$/,'')+(t.fecha&&t.fecha!=='Por definir'?' ('+t.fecha+')':''),true);
+  for(const p of n.pendientes||[])place('Pendiente: '+String(p),false);
+  const d=(n.puntos||[]);
+  return pts.map((p,i)=>({accion:p.accion,contrato:M.tpl.contrato||'',asignado:M.tpl.asignado||'',compromiso:p.ev?'POR EVENTO':'PERMANENTE',obs:p.obs.length?p.obs:sents(d[i]?.discusion).slice(0,4)}));
+};
+const buildPdf=async()=>{
+  await libs();ensureTpl();
+  const n=M.minuta||{};const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'letter'});
+  const AZ=[11,106,159],LN=[61,111,178],BG=[236,234,225],TX=[64,64,64];
+  const nombre=(M.title||n.titulo||'Junta').trim(),fl=fechaLarga();
+  doc.setProperties({title:nombre+' - '+fl,subject:'Minuta de reunión',author:M.tpl.elabora||''});
+  // encabezado
+  try{doc.addImage(LOGO,'JPEG',40,48,140,59)}catch{}
+  const bx=200,bw=372,rh=13;let y=40;
+  doc.setFillColor(...AZ);doc.rect(bx,y,bw,16,'F');y+=16;
+  const rows=[['Nombre de la reunión:',nombre.toUpperCase(),1],['Lugar:',M.place||'Por definir'],['Número de Minuta:',M.tpl.numero||'01'],['Fecha (dd/mm/aaaa):',fl,1],['Horario:',M.tpl.horario||'Por definir'],['Líder de reunión:',M.tpl.lider||'Por definir']];
+  doc.setFillColor(...BG);doc.rect(bx,y,bw,rh*rows.length+2,'F');
+  doc.setTextColor(0);
+  rows.forEach(([l,v,b],i)=>{const yy=y+rh*i+10;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(l,bx+150,yy,{align:'right'});doc.setFont('helvetica',b?'bold':'normal');let fs=9;doc.setFontSize(fs);while(doc.getTextWidth(String(v))>bw-160&&fs>6){fs-=.5;doc.setFontSize(fs)}doc.text(String(v),bx+156,yy)});
+  doc.setDrawColor(...LN);doc.setLineWidth(.8);doc.line(bx,y+rh*3+1,bx+bw,y+rh*3+1);
+  y+=rh*rows.length+2;doc.line(bx,y,bx+bw,y);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...AZ);doc.text('Quién elabora la minuta:',bx+150,y+10,{align:'right'});
+  doc.setFont('helvetica','normal');doc.text(M.tpl.elabora||'Por definir',bx+156,y+10);y+=rh+1;doc.setLineWidth(1);doc.line(bx,y,bx+bw,y);
+  // políticas
+  y+=16;doc.setTextColor(0);doc.setFontSize(7.5);doc.text('Políticas de minutas de reunión:',40,y);
+  ['Publicar dentro de las siguientes 24 horas del fin de la reunión','Enviar minutas vía e-mail a todos los interesados','Revisar cumplimiento y / o avance de las acciones acordadas en la siguiente reunión'].forEach((t,i)=>doc.text('•   '+t,54,y+9*(i+1)));
+  y+=34;
+  const base={margin:{left:40,right:40,bottom:50},styles:{font:'helvetica',fontSize:9,textColor:TX,cellPadding:{top:3,bottom:3,left:8,right:6},lineColor:LN,lineWidth:.6},headStyles:{fillColor:AZ,textColor:255,fontStyle:'bold',fontSize:10,cellPadding:6}};
+  const cap1=t=>{t=String(t);return t.charAt(0).toUpperCase()+t.slice(1)};
+  const room=need=>{if(y>770-need){doc.addPage();y=40}};
+  const plain={...base.styles,lineWidth:0};
+  const lista=(titulo,items,extraTop=10)=>{room(60);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[[titulo]],body:(items.length?items:['Por definir']).map(t=>[typeof t==='string'?'•   '+cap1(t):t])});y=doc.lastAutoTable.finalY+extraTop};
+  const objetivos=(M.agenda.trim()?M.agenda.split(/[;\n]/):[]).map(x=>x.trim()).filter(Boolean);
+  lista('1.     Objetivo(s) de reunión',n.objetivo?[String(n.objetivo).replace(/^Tratar:\s*/,'')]:objetivos,14);
+  // asistentes
+  room(90);const W2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:9,cellPadding:4};
+  doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'Asistentes',colSpan:4}],[{content:'Nombre',styles:W2},{content:'Puesto',styles:W2},{content:'Empresa',styles:W2},{content:'Firma',styles:W2}]],
+    body:(M.asis.filter(a=>a.nombre.trim()).length?M.asis.filter(a=>a.nombre.trim()):[{nombre:'',puesto:'',empresa:''}]).map((a,i)=>[(a.nombre?(i+1)+'.   '+a.nombre:''),a.puesto,a.empresa,'']),
+    columnStyles:{0:{cellWidth:160},1:{cellWidth:128},2:{cellWidth:96}},bodyStyles:{minCellHeight:26}});
+  y=doc.lastAutoTable.finalY+14;
+  lista('2.     Agenda de reunión',objetivos.length?objetivos:(n.puntos||[]).map(p=>p.tema),14);
+  const notas=[];
+  if(n.resumen)notas.push({content:'Resumen: '+n.resumen,styles:{fontStyle:'normal'}});
+  for(const p of n.puntos||[])notas.push('•   '+cap1(p.tema)+'. '+p.discusion);
+  if((n.pendientes||[]).length){notas.push({content:'Asuntos por resolver:',styles:{fontStyle:'bold'}});for(const p of n.pendientes)notas.push('•   '+p)}
+  notas.push({content:'Próxima reunión: '+(n.proxima||'Por definir'),styles:{fontStyle:'bold'}});
+  room(80);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[['3.     Notas de reunión, decisiones y asuntos por resolver']],body:notas.map(x=>[x])});
+  y=doc.lastAutoTable.finalY+14;
+  // acciones
+  room(110);const H2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:8,cellPadding:4};
+  doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'4.     Acciones acordadas',colSpan:5}],['ACCIÓN','CONTRATO','ASIGNADO','COMPROMISO','OBSERVACIONES'].map(h=>({content:h,styles:H2}))],
+    body:accionesDe(n).map(a=>[{content:'•  '+cap1(a.accion),styles:{fontStyle:'bold'}},a.contrato,a.asignado,a.compromiso,a.obs.map(o=>'-'+o).join('\n')]),
+    columnStyles:{0:{cellWidth:112,valign:'middle'},1:{cellWidth:64,valign:'middle',fontSize:8},2:{cellWidth:64,valign:'middle',fontSize:8},3:{cellWidth:74,valign:'middle',fontSize:8},4:{fontSize:8.5,textColor:0}}});
+  // pie
+  const tp=doc.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(0);doc.text('Página '+i+' de '+tp,40,770)}
+  return doc.output('blob');
+};
+const savePdf=async()=>{
+  const b=$('#bPdf');b.disabled=true;const old=b.textContent;b.textContent='Creando PDF…';
+  try{
+    const blob=await buildPdf();const name=fname('pdf');let done=false;
+    if(downloads){try{await downloads.save({filename:name,data:blob});done=true}catch{}}
+    if(!done){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    toast('PDF listo: '+name);
+  }catch(e){toast(e&&e.message==='lib'?'No se pudo cargar el generador de PDF; revisa tu conexión':'No se pudo crear el PDF')}
+  finally{b.disabled=false;b.textContent=old}
+};
+$('#bPdf').addEventListener('click',()=>{ensureTpl();if(!M.asis.some(a=>a.nombre.trim())){$('#fAsisTxt').value='';$('#dAsis').showModal();return}savePdf()});
+$('#bAsisOk').addEventListener('click',()=>{ensureTpl();for(const ln of $('#fAsisTxt').value.split('\n')){const p=ln.split(/[,;\t]/).map(x=>x.trim());if(p[0])M.asis.push({nombre:p[0],puesto:p[1]||'',empresa:p[2]||''})}save();renderTpl();$('#dAsis').close();savePdf()});
+$('#bAsisSkip').addEventListener('click',()=>{$('#dAsis').close();savePdf()});
+$('#bAsisCancel').addEventListener('click',()=>$('#dAsis').close());
 
 /* ---------- juntas ---------- */
 const open=m=>{if(recording)stopRec();M={...blank(),...m};partial='';loadForm();setStage(M.stage||'rec')};
