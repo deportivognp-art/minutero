@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minutero</title>
-<meta name="claude:search" content="Grabadora de juntas que transcribe en vivo lo que se dice, permite revisar y corregir la transcripción al terminar y, una vez aprobada la revisión, redacta en automático la minuta y la descarga en PDF con formato de acta (encabezado, asistentes, agenda, notas y acciones acordadas) con acuerdos, tareas, responsables y fechas. Parecida a un asistente de notas de reuniones o grabadora con IA. Diseño blanco con banda verde y botón de grabar grande.">
+<meta name="claude:search" content="Grabadora de juntas que transcribe en vivo lo que se dice, permite revisar y corregir la transcripción al terminar y, una vez aprobada la revisión, redacta en automático la minuta y la descarga en PDF con formato de acta (encabezado, asistentes, agenda, notas y acciones acordadas). Guarda el audio, permite buscar, renombrar hablantes, exportar la transcripción, ver un mapa mental y dar seguimiento a las acciones; parecido a un asistente de notas de reuniones con IA con acuerdos, tareas, responsables y fechas. Parecida a un asistente de notas de reuniones o grabadora con IA. Diseño blanco con banda verde y botón de grabar grande.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,17 @@ main{padding-block:28px 60px}
 .accard .w{grid-column:1/-1}.accard label{margin-top:6px!important}
 select.st-1{border-color:#c9820a}select.st-2{border-color:var(--g);background:var(--mist)}select.st-3{opacity:.7}
 .pill{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--mist);white-space:nowrap}.pill.s1{background:#fdf0d9;color:#7a4c00}.pill.s2{background:var(--g);color:#fff}.pill.s3{background:var(--line)}
+.tabs{display:flex;gap:4px;max-width:860px;margin:0 auto 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap}
+.tabs button[aria-selected=true]{border-bottom-color:var(--g);color:var(--gd)}
+.doc.wide{max-width:1240px}
+.player{background:var(--mist);border-radius:12px;padding:10px;margin-bottom:12px}.player audio{width:100%}
+.tools{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+#edit time{cursor:pointer;text-decoration:underline dotted;color:var(--gd)}
+.answer{margin-top:12px;line-height:1.6}.answer ul{padding-inline-start:18px}
+button.tm{min-height:32px;padding:0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+#mapSvg svg{display:block;max-width:none}
+.hist .snip{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .ln .tg.accion{background:#0b0b10}.ln .tg.importante{background:#c9820a}
 .ln.partial .tx{color:var(--mute);font-style:italic}
 @media(max-width:600px){.ln{grid-template-columns:48px minmax(0,1fr) auto}.ln b{grid-column:2}.ln .tx{grid-column:2/-1}}
@@ -142,6 +153,8 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <div class="meta">
         <div><label for="fDate">Fecha</label><input id="fDate" type="date"></div>
         <div><label for="fPlace">Lugar o enlace</label><input id="fPlace" placeholder="Sala de juntas / Teams"></div>
+        <div><label for="fFolder">Carpeta</label><input id="fFolder" list="folders" placeholder="Operaciones"><datalist id="folders"></datalist></div>
+        <div><label for="fLang">Idioma de la grabación</label><select id="fLang"><option value="es-MX">Español (México)</option><option value="es-ES">Español (España)</option><option value="es-US">Español (EE. UU.)</option><option value="en-US">English (US)</option><option value="pt-BR">Português (Brasil)</option><option value="fr-FR">Français</option></select></div>
         <div class="full"><label for="fPeople">Asistentes (Enter para agregar)</label><input id="fPeople" placeholder="Nombre y puesto"><div class="chips" id="chips"></div></div>
         <div class="full"><label for="fAgenda">Orden del día (un punto por línea)</label><input id="fAgenda" placeholder="Avance de obra; presupuesto; siguientes pasos"></div>
       </div>
@@ -155,6 +168,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
         <button data-mk="accion">Marcar tarea</button>
         <button data-mk="importante">Importante</button>
       </div>
+      <label class="hint" style="display:flex;gap:8px;align-items:center;color:#fff;margin:0"><input type="checkbox" id="fAudio" style="width:20px;height:20px;accent-color:#0b0b10"> Guardar el audio de la junta</label>
       <button class="end" id="bEnd">Terminar junta y pasar a revisión</button>
       <p class="hint" id="micHint">Pulsa Grabar y habla: el texto aparece abajo en vivo. Si tu navegador no permite micrófono, escribe o importa la transcripción.</p>
     </div>
@@ -175,6 +189,10 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <textarea id="fPaste" rows="5" placeholder="Juan: Revisamos el avance…"></textarea>
       <div class="row" style="margin-top:8px"><button id="bPaste">Agregar texto</button><button id="bDemo">Cargar junta de ejemplo</button></div>
       <p class="note">Las líneas tipo “Nombre: texto” se asignan a esa persona.</p>
+      <h2 style="margin-top:22px">Vocabulario personalizado</h2>
+      <label for="fVocab">Palabras que el dictado entiende mal, una por línea: <b>dicho → correcto</b></label>
+      <textarea id="fVocab" rows="4" placeholder="chiler → chiller&#10;besco → BESCO&#10;u p s → UPS"></textarea>
+      <p class="note">Se aplica al dictar y con el botón de la revisión. Se guarda para todas tus juntas.</p>
     </div>
   </div></main>
 </section>
@@ -186,6 +204,12 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <div class="panel ed">
         <h2>Revisa y corrige la transcripción</h2>
         <p style="margin-top:0;color:var(--mute)">Corrige nombres, quién habló y frases mal entendidas. Nada se redacta hasta que apruebes la revisión.</p>
+        <div id="player" class="player" hidden><audio id="aud" controls preload="metadata"></audio><div class="row" style="justify-content:space-between"><small id="audInfo"></small><button id="bAudDl">Descargar audio</button></div></div>
+        <div class="tools">
+          <div class="row"><input id="fFind" type="search" placeholder="Buscar en la transcripción" aria-label="Buscar en la transcripción" style="flex:1"><small id="findN"></small></div>
+          <div class="row"><label for="rnFrom" style="margin:0">Renombrar hablante</label><select id="rnFrom" style="width:auto;flex:1"></select><input id="rnTo" placeholder="Nuevo nombre" aria-label="Nuevo nombre" style="flex:1"><button id="bRename">Aplicar</button></div>
+          <button id="bVocab">Aplicar mi vocabulario a la transcripción</button>
+        </div>
         <div class="lines" id="edit"></div>
         <div class="row"><button id="bAddLn">Agregar línea</button><button id="bForSkill">Copiar transcripción para el asistente</button></div>
       </div>
@@ -223,22 +247,33 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
   <main class="wrap">
     <div class="bar">
       <button id="bPdf" class="pri">Descargar PDF (plantilla BESCO)</button>
+      <button id="bShare">Compartir</button>
       <button id="bEdit">Editar minuta y seguimiento</button>
       <button id="bCopy">Copiar minuta</button>
-      <button id="bDoc">Descargar Word</button>
-      <button id="bMd">Descargar .md</button>
+      <select id="fMore" aria-label="Más descargas" style="width:auto"><option value="">Más descargas…</option><option value="doc">Minuta en Word</option><option value="md">Minuta en Markdown</option><option value="txt">Transcripción .txt</option><option value="srt">Transcripción .srt (subtítulos)</option><option value="csv">Transcripción .csv (Excel)</option><option value="audio">Audio de la junta</option></select>
       <button id="bRegen">Volver a redactar</button>
       <button id="bToRev">Volver a la revisión</button>
+      <button id="bDoc" hidden>Word</button><button id="bMd" hidden>md</button>
     </div>
+    <div class="tabs" role="tablist"><button data-tab="doc" role="tab" aria-selected="true">Minuta</button><button data-tab="map" role="tab">Mapa mental</button><button data-tab="ask" role="tab">Preguntar y traducir</button></div>
     <article class="doc" id="doc"></article>
     <section class="doc" id="edMin" hidden></section>
+    <section class="doc wide" id="mapBox" hidden><div class="row" style="justify-content:space-between"><h2 style="margin:0">Mapa mental</h2><div class="row"><button id="bMapPng">Descargar imagen</button><button id="bMapSvg">Descargar SVG</button></div></div><div class="scroll" id="mapSvg" style="margin-top:14px"></div></section>
+    <section class="doc" id="askBox" hidden>
+      <h2 style="margin-top:0">Preguntar sobre la junta</h2><p class="note" id="askNote" style="margin-top:0"></p>
+      <form id="askF" class="row"><input id="askQ" placeholder="¿Qué se decidió sobre el chiller?" aria-label="Pregunta" style="flex:1"><button class="pri">Preguntar</button></form>
+      <div id="askOut" class="answer"></div>
+      <h2>Traducir la minuta</h2><p class="note" id="trNote" style="margin-top:0"></p>
+      <div class="row"><select id="trLang" style="width:auto" aria-label="Idioma"><option value="inglés">Inglés</option><option value="portugués">Portugués</option><option value="francés">Francés</option><option value="alemán">Alemán</option></select><button id="bTr">Traducir</button><button id="bTrCopy" hidden>Copiar traducción</button></div>
+      <div id="trOut" class="answer" style="white-space:pre-wrap"></div>
+    </section>
   </main>
 </section>
 
 <dialog id="dAsis"><h2>Faltan los asistentes</h2><p>No se registraron asistentes al inicio de la junta. Escríbelos antes de crear el PDF, uno por línea: <b>Nombre, Puesto, Empresa</b>.</p>
 <textarea id="fAsisTxt" rows="6" placeholder="Ing. Juan Pérez, Jefe de departamento, GNP&#10;María López, Gerente de Servicio, Grupo Besco"></textarea>
 <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="bAsisCancel">Cancelar</button><button id="bAsisSkip">Crear PDF sin asistentes</button><button id="bAsisOk" class="pri">Agregar y crear PDF</button></div></dialog>
-<dialog id="dHist"><h2>Mis juntas</h2><div class="hist" id="hist"></div><div class="row" style="justify-content:flex-end"><button id="bCloseH">Cerrar</button></div></dialog>
+<dialog id="dHist"><h2>Mis juntas</h2><div class="row" style="margin-top:12px"><input id="hq" type="search" placeholder="Buscar en títulos, transcripciones y minutas" aria-label="Buscar juntas" style="flex:2"><select id="hf" aria-label="Carpeta" style="flex:1"></select></div><div class="hist" id="hist"></div><div class="row" style="justify-content:flex-end"><button id="bCloseH">Cerrar</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -257,7 +292,7 @@ const CHECKS=[
  ['cifras','Cifras, fechas y montos verificados'],
  ['confid','Se quitó lo que no debe quedar en la minuta']
 ];
-const blank=()=>({id:uid(),title:'',date:today(),place:'',people:[],agenda:'',lines:[],elapsed:0,stage:'rec',checks:{},extra:'',auto:true,minuta:null,updated:Date.now()});
+const blank=()=>({id:uid(),lang:'es-MX',folder:'',title:'',date:today(),place:'',people:[],agenda:'',lines:[],elapsed:0,stage:'rec',checks:{},extra:'',auto:true,minuta:null,updated:Date.now()});
 let M=blank(),store=null,uidUser=null,dict=null,sample=null,downloads=null,recording=false,t0=0,tick=null,partial='';
 
 /* ---------- guardado ---------- */
@@ -299,8 +334,8 @@ const renderLive=()=>{
 };
 const now=()=>M.elapsed+(recording?(Date.now()-t0)/1000:0);
 const addLine=(text,who,tag)=>{text=String(text||'').trim();if(!text)return;M.lines.push({id:uid(),t:now(),who:who||$('#fSpk').value||'Participante',text,tag:tag||''});save();renderLive()};
-const loadForm=()=>{$('#fTitle').value=M.title;$('#fDate').value=M.date;$('#fPlace').value=M.place;$('#fAgenda').value=M.agenda;$('#clock').textContent=fmt(M.elapsed);renderChips();renderLive()};
-[['#fTitle','title'],['#fDate','date'],['#fPlace','place'],['#fAgenda','agenda']].forEach(([s,k])=>$(s).addEventListener('input',e=>{M[k]=e.target.value;save()}));
+const loadForm=()=>{$('#fFolder').value=M.folder||'';$('#fLang').value=M.lang||'es-MX';listAll().then(a=>{$('#folders').innerHTML=[...new Set(a.map(m=>m.folder).filter(Boolean))].map(f=>'<option value="'+esc(f)+'">').join('')});$('#fTitle').value=M.title;$('#fDate').value=M.date;$('#fPlace').value=M.place;$('#fAgenda').value=M.agenda;$('#clock').textContent=fmt(M.elapsed);renderChips();renderLive()};
+[['#fTitle','title'],['#fDate','date'],['#fPlace','place'],['#fAgenda','agenda'],['#fFolder','folder']].forEach(([s,k])=>$(s).addEventListener('input',e=>{M[k]=e.target.value;save()}));
 $('#fPeople').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();if(v){M.people.push(v);e.target.value='';renderChips();save()}}});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){M.people.splice(+b.dataset.rm,1);renderChips();save()}});
 $('#fNoteF').addEventListener('submit',e=>{e.preventDefault();addLine($('#fNote').value);$('#fNote').value=''});
@@ -324,13 +359,13 @@ const micMsg=c=>{const m={
 const setRecUI=()=>{const b=$('#bRec');b.classList.toggle('live',recording);$('#bars').classList.toggle('on',recording);$('#recTxt').textContent=recording?'Pausar':(M.elapsed?'Continuar':'Grabar');b.setAttribute('aria-label',recording?'Pausar grabación':'Iniciar grabación')};
 const startTimer=()=>{t0=Date.now();if(!M.startAt)M.startAt=t0;recording=true;tick=setInterval(()=>$('#clock').textContent=fmt(now()),500);setRecUI()};
 const stopTimer=()=>{if(!recording)return;M.elapsed=now();recording=false;clearInterval(tick);$('#clock').textContent=fmt(M.elapsed);setRecUI();save()};
-const stopRec=async()=>{stopTimer();if(dict){try{await dict.stop()}catch{}}if(partial){addLine(partial);partial=''}};
+const stopRec=async()=>{stopAudio();stopTimer();if(dict){try{await dict.stop()}catch{}}if(partial){addLine(partial);partial=''}};
 $('#bRec').addEventListener('click',()=>{
   if(recording){stopRec();return}
   if(dict){
-    const p=dict.start();startTimer();
+    const p=dict.start();startTimer();startAudio();
     p.catch(err=>{stopTimer();micMsg(err&&(err.code||err.error||err.message)||'desconocido')});
-  }else{startTimer();micMsg('none');$('#fNote').focus()}
+  }else{startTimer();startAudio();micMsg('none');$('#fNote').focus()}
 });
 $('#bEnd').addEventListener('click',async()=>{await stopRec();if(!M.lines.length){toast('Agrega algo de transcripción primero');return}setStage('rev')});
 
@@ -376,7 +411,7 @@ const renderRev=()=>{
   $('#edit').innerHTML=M.lines.map((l,i)=>'<div class="ln" data-i="'+i+'"><time>'+fmt(l.t)+'</time><select aria-label="Quién habla" data-k="who">'+[...new Set([l.who,...opts])].map(n=>'<option'+(n===l.who?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><textarea rows="1" data-k="text" aria-label="Texto">'+esc(l.text)+'</textarea><button data-del aria-label="Borrar línea">×</button></div>').join('')||'<div class="empty">Sin líneas.</div>';
   $('#checks').innerHTML=CHECKS.map(([k,t])=>'<label class="check"><input type="checkbox" data-c="'+k+'"'+(M.checks[k]?' checked':'')+'> '+esc(t)+'</label>').join('');
   $('#fExtra').value=M.extra||'';$('#fAuto').checked=M.auto!==false;
-  updProg();renderTpl();
+  updProg();renderTpl();fillRename();renderPlayer();findLines();
 };
 const updProg=()=>{
   const n=CHECKS.filter(([k])=>M.checks[k]).length,all=n===CHECKS.length;
@@ -526,9 +561,9 @@ const renderMin=()=>{
    '<h2>Firmas</h2><div class="kpis">'+(M.people.slice(0,6).map(p=>'<div style="background:none;border-top:1px solid var(--line);border-radius:0;padding-top:30px"><span>'+esc(p)+'</span></div>').join(''))+'</div>';
 };
 const toMd=()=>{const n=M.minuta||{};return['# '+(n.titulo||M.title),'',`**Fecha:** ${M.date}  `,`**Lugar:** ${M.place||'Por definir'}  `,`**Duración:** ${fmt(M.elapsed)}`,'','## Objetivo',n.objetivo||'','','## Asistentes',...M.people.map(p=>'- '+p),'','## Resumen',n.resumen||'','','## Puntos tratados',...arr(n.puntos).map((p,i)=>`${i+1}. **${p.tema}.** ${p.discusion}`),'','## Acuerdos',...arr(n.acuerdos).map((a,i)=>`${i+1}. ${a}`),'','## Acciones acordadas y seguimiento','| Acción | Compromiso | Observaciones | Estatus | Seguimiento |','|---|---|---|---|---|',...getAcc().map(a=>`| ${a.accion} | ${a.compromiso} | ${lines(a.obs).join('; ')} | ${a.estatus} | ${a.seg||''} |`),'',...(arr(n.pendientes).length?['## Pendientes',...arr(n.pendientes).map(a=>'- '+a),'']:[]),'## Próxima reunión',n.proxima||'Por definir'].join('\n')};
-const fname=ext=>('Minuta - '+(M.title||'junta')+' - '+M.date.split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.'+ext;
+const fname=(ext,pre='Minuta')=>(pre+' - '+(M.title||'junta')+' - '+M.date.split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.'+ext;
 $('#bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(toMd());toast('Minuta copiada')}catch{toast('No se pudo copiar')}});
-const dl=async(ext,data)=>{if(!downloads){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:ext==='md'?'text/markdown':'application/msword'}));a.download=fname(ext);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch{toast('No se pudo descargar; usa Copiar')}return}try{await downloads.save({filename:fname(ext),data});}catch{toast('Descarga cancelada')}};
+const dl=async(ext,data,type,pre)=>{if(!downloads){try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob&&!type?data:new Blob([data],{type:type||(ext==='md'?'text/markdown':'application/msword')}));a.download=fname(ext,pre);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch{toast('No se pudo descargar; usa Copiar')}return}try{await downloads.save({filename:fname(ext,pre),data});}catch{toast('Descarga cancelada')}};
 $('#bMd').addEventListener('click',()=>dl('md',toMd()));
 $('#bDoc').addEventListener('click',()=>dl('doc','<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:20pt}h2{font-size:13pt;color:#008a50;border-bottom:1px solid #00a862}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left}.kpis{display:none}</style></head><body>'+$('#doc').innerHTML+'</body></html>'));
 $('#bRegen').addEventListener('click',()=>{setStage('rev');generate()});
@@ -677,8 +712,129 @@ const renderEd=async()=>{const n=M.minuta;if(!n)return;const acc=getAcc();
     for(const a of open)acc.push({...a,accion:a.accion+' (de junta del '+m.date.split('-').reverse().join('/')+')'});
     n.accEdit=true;save();renderEd();toast(open.length+' acciones traídas para seguimiento')});
 };
-const setEditing=v=>{editing=v;$('#edMin').hidden=!v;$('#doc').hidden=v;$('#bEdit').textContent=v?'Ver minuta':'Editar minuta y seguimiento';if(v)renderEd();else renderMin()};
+const setEditing=v=>{if(!v){showTab('doc');return}editing=true;$('#edMin').hidden=false;['#doc','#mapBox','#askBox'].forEach(x=>$(x).hidden=true);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected','false'));$('#bEdit').textContent='Ver minuta';renderEd()};
 $('#bEdit').addEventListener('click',()=>setEditing(!editing));
+
+/* ---------- audio de la junta (IndexedDB) ---------- */
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('minutero-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('aud');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const audGet=async id=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('aud').objectStore('aud').get(id);q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}catch{return[]}};
+const audSet=async(id,v)=>{try{const d=await idb();await new Promise(ok=>{const t=d.transaction('aud','readwrite');t.objectStore('aud').put(v,id);t.oncomplete=ok;t.onerror=ok})}catch{}};
+let mrec=null,mstream=null,mchunks=[],mstart=0;
+const audioOn=()=>{try{return localStorage.getItem('minutero.audio')!=='0'}catch{return true}};
+const startAudio=async()=>{
+  if(!audioOn()||!navigator.mediaDevices||!window.MediaRecorder)return;
+  try{mstream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    mrec=new MediaRecorder(mstream,mime?{mimeType:mime}:{});mchunks=[];mstart=M.elapsed;const id=M.id;
+    mrec.ondataavailable=e=>{if(e.data&&e.data.size)mchunks.push(e.data)};
+    mrec.onstop=async()=>{const blob=new Blob(mchunks,{type:mrec.mimeType||'audio/webm'});mstream.getTracks().forEach(t=>t.stop());mrec=null;
+      if(blob.size){const segs=await audGet(id);segs.push({start:mstart,blob});await audSet(id,segs);if(M.id===id)M.hasAudio=true;save()}};
+    mrec.start(1000);
+  }catch{}
+};
+const stopAudio=()=>{try{if(mrec&&mrec.state!=='inactive')mrec.stop()}catch{}};
+const segFor=(segs,t)=>{let s=segs[0];for(const x of segs)if(x.start<=t+.5)s=x;return s};
+let audUrl=null;
+const renderPlayer=async()=>{const segs=await audGet(M.id);const box=$('#player');
+  if(!segs.length){box.hidden=true;return}
+  box.hidden=false;const a=$('#aud');if(!a.dataset.seg||a.dataset.id!==M.id){if(audUrl)URL.revokeObjectURL(audUrl);audUrl=URL.createObjectURL(segs[0].blob);a.src=audUrl;a.dataset.seg='0';a.dataset.id=M.id}
+  $('#audInfo').textContent=segs.length>1?segs.length+' tramos grabados. Toca la hora de una línea para escucharla.':'Toca la hora de una línea para escucharla.';
+};
+const playAt=async t=>{const segs=await audGet(M.id);if(!segs.length){toast('Esta junta no tiene audio guardado');return}
+  const s=segFor(segs,t),i=segs.indexOf(s),a=$('#aud');
+  if(a.dataset.seg!==String(i)||a.dataset.id!==M.id){if(audUrl)URL.revokeObjectURL(audUrl);audUrl=URL.createObjectURL(s.blob);a.src=audUrl;a.dataset.seg=String(i);a.dataset.id=M.id;await new Promise(r=>{a.onloadedmetadata=r;setTimeout(r,800)})}
+  a.currentTime=Math.max(0,t-s.start-1);a.play().catch(()=>{})};
+$('#edit').addEventListener('click',e=>{const tm=e.target.closest('time');if(!tm)return;const r=tm.closest('[data-i]');if(r)playAt(M.lines[+r.dataset.i].t)});
+$('#bAudDl').addEventListener('click',async()=>{const segs=await audGet(M.id);segs.forEach((s,i)=>setTimeout(()=>dl((segs.length>1?'parte'+(i+1)+'.':'')+(s.blob.type.includes('mp4')?'m4a':'webm'),s.blob,s.blob.type,'Audio'),i*700))});
+$('#fAudio').checked=audioOn();
+$('#fAudio').addEventListener('change',e=>{try{localStorage.setItem('minutero.audio',e.target.checked?'1':'0')}catch{}});
+
+/* ---------- idioma y vocabulario ---------- */
+$('#fLang').addEventListener('change',e=>{M.lang=e.target.value;save()});
+const VK='minutero.vocab';
+const vocabTxt=()=>{try{return localStorage.getItem(VK)||''}catch{return''}};
+$('#fVocab').value=vocabTxt();
+$('#fVocab').addEventListener('input',e=>{try{localStorage.setItem(VK,e.target.value)}catch{}});
+const applyVocab=t=>{for(const ln of vocabTxt().split('\n')){const m=ln.split(/\s*(?:→|->|=)\s*/);if(m.length<2||!m[0].trim()||!m[1].trim())continue;
+  const rx=new RegExp('(^|[^\\p{L}\\d])('+m[0].trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?=$|[^\\p{L}\\d])','giu');t=t.replace(rx,(_,a)=>a+m[1].trim())}return t};
+$('#bVocab').addEventListener('click',()=>{let n=0;for(const l of M.lines){const v=applyVocab(l.text);if(v!==l.text){l.text=v;n++}}save();renderRev();toast(n?n+' líneas corregidas con tu vocabulario':'No hubo nada que corregir')});
+
+/* ---------- renombrar hablante y buscar ---------- */
+const fillRename=()=>{const ws=[...new Set(M.lines.map(l=>l.who))];$('#rnFrom').innerHTML=ws.map(w=>'<option>'+esc(w)+'</option>').join('')};
+$('#bRename').addEventListener('click',()=>{const f=$('#rnFrom').value,t=$('#rnTo').value.trim();if(!f||!t)return;let n=0;
+  for(const l of M.lines)if(l.who===f){l.who=t;n++}
+  M.people=M.people.map(p=>p===f||p.startsWith(f+' ')||p.startsWith(f+'(')?p.replace(f,t):p);
+  $('#rnTo').value='';save();renderRev();toast(n+' líneas pasaron a '+t)});
+const findLines=()=>{const q=$('#fFind').value.trim().toLowerCase();let n=0;
+  document.querySelectorAll('#edit [data-i]').forEach(r=>{const l=M.lines[+r.dataset.i];const hit=!q||(l.text+' '+l.who).toLowerCase().includes(q);r.hidden=!hit;if(hit&&q)n++});
+  $('#findN').textContent=q?n+' coincidencias':''};
+$('#fFind').addEventListener('input',findLines);
+
+/* ---------- exportar transcripción ---------- */
+const srtT=s=>fmt(s)+',000';
+const exportTr=kind=>{const L=M.lines;
+  if(kind==='txt')return dl('txt',L.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text).join('\n'),'text/plain','Transcripcion');
+  if(kind==='srt')return dl('srt',L.map((l,i)=>(i+1)+'\n'+srtT(l.t)+' --> '+srtT(Math.max(l.t+2,(L[i+1]?.t??l.t+6)-.1))+'\n'+l.who+': '+l.text+'\n').join('\n'),'application/x-subrip','Transcripcion');
+  if(kind==='csv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return dl('csv','\ufeff'+['Tiempo,Hablante,Texto,Marca',...L.map(l=>[fmt(l.t),l.who,l.text,l.tag==='accion'?'tarea':l.tag].map(q).join(','))].join('\r\n'),'text/csv','Transcripcion')}
+};
+
+/* ---------- pestañas de la minuta ---------- */
+let tab='doc';
+const showTab=t=>{tab=t;editing=false;$('#edMin').hidden=true;$('#doc').hidden=t!=='doc';$('#mapBox').hidden=t!=='map';$('#askBox').hidden=t!=='ask';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$('#bEdit').textContent='Editar minuta y seguimiento';
+  if(t==='doc')renderMin();if(t==='map')renderMap();if(t==='ask')renderAsk()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
+/* ---------- mapa mental ---------- */
+const wrapT=(t,n)=>{const w=String(t).split(/\s+/),out=[];let c='';for(const x of w){if((c+' '+x).trim().length>n){if(c)out.push(c);c=x}else c=(c+' '+x).trim()}if(c)out.push(c);return out.slice(0,3).map((l,i,a)=>i===2&&w.join(' ').length>n*3?l.replace(/.{0,2}$/,'…'):l)};
+const mapSvg=()=>{const n=M.minuta||{};const acc=getAcc();
+  const br=(acc.length?acc.map(a=>({t:a.accion,st:a.estatus,leaves:lines(a.obs).map(o=>o.replace(/^Pendiente:\s*/,'Pendiente: '))})):arr(n.puntos).map(p=>({t:p.tema,leaves:sents(p.discusion).slice(0,3)}))).map(b=>({...b,leaves:b.leaves.length?b.leaves:['Sin detalle']}));
+  if(arr(n.pendientes).length)br.push({t:'Asuntos por resolver',leaves:n.pendientes.slice(0,5)});
+  if(n.proxima&&n.proxima!=='Por definir')br.push({t:'Próxima reunión',leaves:[n.proxima]});
+  const LH=15,LP=12,X0=20,X1=270,X2=560,W=920;let y=20;const parts=[];const node=(x,yc,w,ls,cls)=>{const h=ls.length*LH+LP;parts.push('<rect class="'+cls+'" x="'+x+'" y="'+(yc-h/2)+'" width="'+w+'" height="'+h+'" rx="10"/>');ls.forEach((l,i)=>parts.push('<text class="'+cls+'t" x="'+(x+12)+'" y="'+(yc-h/2+LP/2+LH*(i+1)-3.5)+'">'+esc(l)+'</text>'));return h};
+  const bpos=[];
+  for(const b of br){const lys=[];for(const l of b.leaves){const ls=wrapT(l,46);const h=ls.length*LH+LP;lys.push({ls,yc:y+h/2});y+=h+10}
+    const yc=(lys[0].yc+lys[lys.length-1].yc)/2;bpos.push({b,yc,lys});y+=14}
+  const H=Math.max(y,120);const ry=H/2;
+  const rls=wrapT(n.titulo||M.title||'Junta',22);
+  for(const p of bpos){parts.push('<path class="lk" d="M'+(X0+210)+','+ry+' C'+(X1-30)+','+ry+' '+(X0+230)+','+p.yc+' '+X1+','+p.yc+'"/>');
+    for(const l of p.lys)parts.push('<path class="lk" d="M'+(X1+240)+','+p.yc+' C'+(X2-20)+','+p.yc+' '+(X1+260)+','+l.yc+' '+X2+','+l.yc+'"/>')}
+  node(X0,ry,210,rls,'r');
+  for(const p of bpos){node(X1,p.yc,240,wrapT(p.b.t,30),'b'+(p.b.st==='Cumplida'?' ok':''));for(const l of p.lys)node(X2,l.yc,340,l.ls,'l')}
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Inter,Arial,sans-serif" font-size="12.5"><style>.r{fill:#00a862}.rt{fill:#fff;font-weight:600;font-size:14px}.b{fill:#eafaf2;stroke:#00a862}.b.ok{fill:#00a862}.bt{fill:#0b0b10;font-weight:600}.l{fill:#fff;stroke:#c9d3cd}.lt{fill:#30343a}.lk{fill:none;stroke:#00a862;stroke-width:1.6;opacity:.7}</style><rect width="100%" height="100%" fill="#fff"/>'+parts.join('')+'</svg>'};
+const renderMap=()=>{if(!M.minuta){$('#mapSvg').innerHTML='<div class="empty">Sin minuta.</div>';return}$('#mapSvg').innerHTML=mapSvg()};
+$('#bMapPng').addEventListener('click',async()=>{const s=mapSvg();const img=new Image();const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+  img.onload=()=>{const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);URL.revokeObjectURL(u);c.toBlob(b=>dl('png',b,'image/png','Mapa mental'),'image/png')};img.src=u});
+$('#bMapSvg').addEventListener('click',()=>dl('svg',mapSvg(),'image/svg+xml','Mapa mental'));
+
+/* ---------- preguntar y traducir ---------- */
+const STOPQ=new Set('como cuando donde quien quienes cual cuales cuanto cuanta cuantos para porque sobre esta este esto estos estas tiene tienen hubo fueron fue sera seria dijo dijeron junta reunion'.split(' '));
+const renderAsk=()=>{$('#askNote').textContent=sample?'Responde Claude con la transcripción de esta junta.':'Sin IA en esta versión: te muestro las partes de la transcripción que tratan tu pregunta. Con Claude (versión de claude.ai) obtienes una respuesta redactada.';
+  $('#trNote').textContent=sample?'':'La traducción necesita IA: úsala desde la versión de claude.ai.';$('#bTr').disabled=!sample};
+$('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#askQ').value.trim();if(!q)return;const out=$('#askOut');
+  if(sample){out.textContent='Pensando…';try{const tr=M.lines.map(l=>'['+fmt(l.t)+'] '+l.who+': '+l.text).join('\n');
+      const r=await sample('Responde en español, breve y concreto, solo con lo que dice esta transcripción de una junta. Cita la hora [hh:mm:ss] de donde sale cada dato. Si no está en la transcripción, dilo.\n\nJunta: '+(M.title||'')+' ('+M.date+')\n\nTranscripción:\n'+tr+'\n\nPregunta: '+q,{onText:({text})=>out.textContent=text});out.textContent=r.text}
+    catch(err){out.textContent=err&&err.code==='rate_limited'?'Demasiadas preguntas seguidas; espera un minuto.':'No se pudo responder. Intenta de nuevo.'}return}
+  const ws=(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-zñ0-9]{4,}/g)||[]).filter(w=>!STOPQ.has(w));
+  const hits=M.lines.map(l=>{const t=l.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return{l,s:ws.filter(w=>t.includes(w.slice(0,Math.max(4,w.length-2)))).length}}).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.l.t-b.l.t).slice(0,5).sort((a,b)=>a.l.t-b.l.t);
+  out.innerHTML=hits.length?'<ul>'+hits.map(h=>'<li><button class="tm" data-t="'+h.l.t+'">'+fmt(h.l.t)+'</button> <b>'+esc(h.l.who)+':</b> '+esc(h.l.text)+'</li>').join('')+'</ul>':'No encontré esa información en la transcripción.'});
+$('#askOut').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)playAt(+b.dataset.t)});
+$('#bTr').addEventListener('click',async()=>{if(!sample)return;const lang=$('#trLang').value,out=$('#trOut');out.textContent='Traduciendo…';
+  try{const r=await sample('Traduce al '+lang+' este documento en Markdown. Conserva la estructura, los nombres propios, las cifras y las fechas. Responde solo con la traducción.\n\n'+toMd(),{onText:({text})=>out.textContent=text});out.textContent=r.text;$('#bTrCopy').hidden=false}
+  catch{out.textContent='No se pudo traducir. Intenta de nuevo.'}});
+$('#bTrCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#trOut').textContent);toast('Traducción copiada')}catch{toast('No se pudo copiar')}});
+
+/* ---------- compartir y más descargas ---------- */
+$('#bShare').addEventListener('click',async()=>{
+  try{ensureTpl();if(navigator.canShare){const blob=await buildPdf();const f=new File([blob],fname('pdf'),{type:'application/pdf'});
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname('pdf').replace(/\.pdf$/,''),text:'Minuta de la junta'});return}}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const n=M.minuta||{};const body=[(n.titulo||M.title)+' — '+fechaLarga(),'','Resumen:',n.resumen||'','','Acciones acordadas:',...getAcc().map(a=>'- '+a.accion+' ('+a.estatus+')'+(a.seg?': '+a.seg:'')),'','Próxima reunión: '+(n.proxima||'Por definir'),'','(Adjunta el PDF de la minuta.)'].join('\n');
+  const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('Minuta: '+(n.titulo||M.title)+' - '+fechaLarga())+'&body='+encodeURIComponent(body);a.click();
+  toast('Se abrió tu correo con el resumen; adjunta el PDF descargado')});
+$('#fMore').addEventListener('change',async e=>{const v=e.target.value;e.target.value='';
+  if(v==='doc')$('#bDoc').click();else if(v==='md')$('#bMd').click();else if(v==='audio')$('#bAudDl').click();else if(v)exportTr(v)});
+
 $('#edMin').addEventListener('input',e=>{const t=e.target,n=M.minuta;if(!n)return;
   if(t.dataset.m){n[t.dataset.m]=t.value}
   else if(t.dataset.ml){n[t.dataset.ml]=lines(t.value)}
@@ -697,10 +853,18 @@ $('#edMin').addEventListener('click',e=>{const n=M.minuta;if(!n)return;const b=e
 /* ---------- juntas ---------- */
 const open=m=>{if(recording)stopRec();M={...blank(),...m};partial='';loadForm();setStage(M.stage||'rec')};
 $('#bNew').addEventListener('click',()=>{open(blank());toast('Nueva junta')});
+let allJ=[];
+const histTxt=m=>(m.title+' '+(m.folder||'')+' '+m.lines.map(l=>l.text).join(' ')+' '+(m.minuta?JSON.stringify(m.minuta):'')).toLowerCase();
+const renderHist=()=>{const q=$('#hq').value.trim().toLowerCase(),f=$('#hf').value;
+  const list=allJ.filter(m=>(!f||(m.folder||'')===f)&&(!q||histTxt(m).includes(q)));
+  $('#hist').innerHTML=list.map(m=>{let snip='';if(q){const ln=m.lines.find(l=>l.text.toLowerCase().includes(q));if(ln)snip=fmt(ln.t)+' · '+ln.text.slice(0,90)}
+    return '<button data-id="'+esc(m.id)+'"><span>'+esc(m.title||'Junta sin título')+'<br><small>'+esc(m.date)+(m.folder?' · '+esc(m.folder):'')+' · '+esc({rec:'grabando',rev:'en revisión',min:'minuta lista'}[m.stage]||'')+'</small>'+(snip?'<small class="snip">'+esc(snip)+'</small>':'')+'</span><small>'+m.lines.length+' líneas</small></button>'}).join('')||'<div class="empty">'+(allJ.length?'Sin resultados.':'Aún no hay juntas guardadas.')+'</div>'};
+$('#hq').addEventListener('input',renderHist);$('#hf').addEventListener('change',renderHist);
 $('#bHist').addEventListener('click',async()=>{
-  const all=await listAll();
-  $('#hist').innerHTML=all.map(m=>'<button data-id="'+esc(m.id)+'"><span>'+esc(m.title||'Junta sin título')+'<br><small>'+esc(m.date)+' · '+esc({rec:'grabando',rev:'en revisión',min:'minuta lista'}[m.stage]||'')+'</small></span><small>'+m.lines.length+' líneas</small></button>').join('')||'<div class="empty">Aún no hay juntas guardadas.</div>';
-  $('#hist').onclick=e=>{const b=e.target.closest('[data-id]');if(b){open(all.find(x=>x.id===b.dataset.id));$('#dHist').close()}};
+  allJ=await listAll();const fs=[...new Set(allJ.map(m=>m.folder).filter(Boolean))].sort();
+  $('#hf').innerHTML='<option value="">Todas las carpetas</option>'+fs.map(f=>'<option>'+esc(f)+'</option>').join('');$('#hq').value='';
+  renderHist();
+  $('#hist').onclick=e=>{const b=e.target.closest('[data-id]');if(b){open(allJ.find(x=>x.id===b.dataset.id));$('#dHist').close()}};
   $('#dHist').showModal();
 });
 $('#bCloseH').addEventListener('click',()=>$('#dHist').close());
@@ -711,7 +875,7 @@ const cap=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>nul
 const webSpeech=()=>{
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
   let rec=null,want=false,started=false,h={p:()=>{},f:()=>{},s:()=>{}},pend=null;
-  const mk=()=>{rec=new R();rec.lang='es-MX';rec.continuous=true;rec.interimResults=true;
+  const mk=()=>{rec=new R();rec.lang=M.lang||'es-MX';rec.continuous=true;rec.interimResults=true;
     rec.onstart=()=>{started=true;h.s({state:'listening'});if(pend){pend.ok();pend=null}};
     rec.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)h.f({text:r[0].transcript});else tmp+=r[0].transcript}h.p({text:tmp})};
     rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;want=false;
@@ -723,7 +887,7 @@ const webSpeech=()=>{
 };
 const wireDict=d=>{dict=d;
   d.onPartial(({text})=>{partial=text;renderLive()});
-  d.onFinal(({text})=>{partial='';addLine(text)});
+  d.onFinal(({text})=>{partial='';addLine(applyVocab(text))});
   d.onState(({state})=>{if(state==='idle'&&recording)stopTimer()});
 };
 {const w=webSpeech();if(w)wireDict(w)}
