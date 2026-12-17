@@ -1,8 +1,11 @@
 # Minuta de reunión (BESCO)
 
-Aplicación web de un solo archivo para llenar la minuta de reunión y generar el PDF con la plantilla BESCO.
+Aplicación web de un solo archivo (`index.html`) que genera la minuta en PDF con la plantilla BESCO.
 
-- `index.html`: formulario de la minuta. Los datos generales, los objetivos y los asistentes se llenan a mano. Al pegar el texto de la reunión, el organizador redacta la agenda (punto 2), las notas, decisiones y asuntos por resolver (punto 3) y las acciones acordadas (punto 4), sin IA. Todo se puede corregir antes de generar el PDF.
-- `grabadora.html`: la grabadora anterior (Minutero), para obtener la transcripción de una junta.
+1. Agrega a los participantes (nombre, puesto y empresa).
+2. Pega el texto de la reunión (transcripción, notas o resumen) o abre un .txt.
+3. Pulsa **Generar PDF**.
+
+Con el texto, la app acomoda la agenda, las notas y decisiones, y las acciones acordadas, sin IA. Los datos del encabezado (lugar, fecha, horario, líder, quién elabora) se toman del texto si vienen ahí ("Lugar: CDMX", "Fecha: 14/12/2026"), o se llenan en "Datos del encabezado".
 
 Los datos se guardan solo en el navegador de quien usa la app.
