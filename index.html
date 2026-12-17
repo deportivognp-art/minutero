@@ -500,22 +500,22 @@ const buildPdf=async M=>{
   y+=16;doc.setTextColor(0);doc.setFontSize(7.5);doc.text('Políticas de minutas de reunión:',40,y);
   ['Publicar dentro de las siguientes 24 horas del fin de la reunión','Enviar minutas vía e-mail a todos los interesados','Revisar cumplimiento y / o avance de las acciones acordadas en la siguiente reunión'].forEach((t,i)=>doc.text('•   '+t,54,y+9*(i+1)));
   y+=36;
-  const base={margin:{left:40,right:40,bottom:50,top:40},styles:{font:'helvetica',fontSize:9,textColor:TX,cellPadding:{top:3,bottom:3,left:8,right:6},lineColor:LN,lineWidth:.6},headStyles:{fillColor:AZ,textColor:255,fontStyle:'bold',fontSize:10,cellPadding:6}};
+  const base={margin:{left:40,right:40,bottom:50,top:40},styles:{font:'helvetica',fontSize:7,textColor:TX,cellPadding:{top:3,bottom:3,left:8,right:6},lineColor:LN,lineWidth:.6},headStyles:{fillColor:AZ,textColor:255,fontStyle:'bold',fontSize:8,cellPadding:5}};
   const plain={...base.styles,lineWidth:0};
   const room=need=>{if(y>742-need){doc.addPage();y=40}};
-  const lista=(titulo,items)=>{room(70);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[[titulo]],body:(items.length?items:['Por definir']).map(t=>['•   '+t]),bodyStyles:{cellPadding:{top:4,bottom:4,left:12,right:6}}});y=doc.lastAutoTable.finalY+14};
+  const lista=(titulo,items)=>{room(70);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[[titulo]],body:(items.length?items:['Por definir']).map(t=>['•   '+t]),bodyStyles:{cellPadding:{top:3,bottom:3,left:12,right:6}}});y=doc.lastAutoTable.finalY+14};
   lista('1.     Objetivo(s) de reunión',M.objetivos);
-  room(90);const W2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:9,cellPadding:4,fontStyle:'bold'};
+  room(90);const W2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:7,cellPadding:4,fontStyle:'bold'};
   doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'Asistentes',colSpan:4}],[{content:'Nombre',styles:W2},{content:'Puesto',styles:W2},{content:'Empresa',styles:W2},{content:'',styles:W2}]],
     body:(M.asis.length?M.asis:[{nombre:'',puesto:'',empresa:''}]).map((a,i)=>[(a.nombre?(i+1)+'.   '+a.nombre:''),a.puesto,a.empresa,'']),
-    columnStyles:{0:{cellWidth:165},1:{cellWidth:130},2:{cellWidth:105}},bodyStyles:{minCellHeight:26,valign:'middle'}});
+    columnStyles:{0:{cellWidth:165},1:{cellWidth:130},2:{cellWidth:105}},bodyStyles:{minCellHeight:22,valign:'middle'}});
   y=doc.lastAutoTable.finalY+14;
   lista('2.     Agenda de reunión',M.agenda);
   lista('3.     Notas de reunión, decisiones y asuntos por resolver',M.notas);
   // acciones agrupadas por tema
   const order=[...M.agenda];for(const a of M.acciones){const t=a.tema||'Asuntos generales';if(!order.includes(t))order.push(t)}
   const G=order.map(t=>({tema:t,items:M.acciones.filter(a=>(a.tema||'Asuntos generales')===t)})).filter(g=>g.items.length);
-  room(120);const H2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:7.5,cellPadding:3,fontStyle:'bold'};
+  room(120);const H2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:5.5,cellPadding:3,fontStyle:'bold'};
   const body=G.length?G.map(g=>{const emps=[...new Set(g.items.map(a=>(persona(M.asis,a.responsable)||{}).empresa).filter(Boolean))];
       const fs=g.items.map(a=>parseF(a.fecha)).filter(Boolean).sort((a,b)=>a-b);
       const comp=fs.length?fdm(fs[0]):g.items.some(a=>/permanente/i.test(a.fecha))?'PERMANENTE':'POR EVENTO';
@@ -523,7 +523,7 @@ const buildPdf=async M=>{
       return[{content:'•  '+g.tema,styles:{fontStyle:'bold'}},M.contrato.toUpperCase(),(emps.length?emps.join(' / '):M.asignado).toUpperCase(),comp,obs]})
     :[[{content:'No se registraron acciones acordadas.',colSpan:5,styles:{halign:'center',textColor:110}}]];
   doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'4.     Acciones acordadas',colSpan:5}],['ACCIÓN','CONTRATO','ASIGNADO','COMPROMISO','OBSERVACIONES'].map(h=>({content:h,styles:H2}))],body,
-    columnStyles:{0:{cellWidth:112,valign:'middle'},1:{cellWidth:56,valign:'middle',halign:'center',fontSize:7.5},2:{cellWidth:66,valign:'middle',halign:'center',fontSize:7.5},3:{cellWidth:70,valign:'middle',halign:'center',fontSize:7.5},4:{fontSize:8.5}}});
+    columnStyles:{0:{cellWidth:112,valign:'middle'},1:{cellWidth:56,valign:'middle',halign:'center',fontSize:5.5},2:{cellWidth:66,valign:'middle',halign:'center',fontSize:5.5},3:{cellWidth:70,valign:'middle',halign:'center',fontSize:5.5},4:{fontSize:6.5}}});
   const tp=doc.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(0);doc.text('Página '+i+' de '+tp,40,770)}
   return doc.output('blob')};
 const fname=M=>('Minuta - '+M.nombre+' - '+M.fecha.split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.pdf';
