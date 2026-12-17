@@ -510,12 +510,12 @@ const armar=()=>{
   let objetivos=H.objetivos.slice();
   if(!objetivos.length){const m=H.resto.match(/\b(?:el objetivo(?: de (?:la|esta) (?:reuni[oó]n|junta))? es|el prop[oó]sito(?: de (?:la|esta) (?:reuni[oó]n|junta))? es|nos reunimos para|la reuni[oó]n es para|esta reuni[oó]n es para)\s+([^.\n]{8,160})/i);
     objetivos=m?[m[1].trim().replace(/^./,c=>c.toUpperCase())]:(prev.objetivos&&prev.objetivos.length?prev.objetivos:(r.agenda.length?['Dar seguimiento a los temas en agenda y definir las acciones a realizar']:[]))}
-  const contrato=(v('contrato')||'').toUpperCase();
+  const contrato=(v('contrato')||'').trim();
   const order=[...r.agenda];for(const a of r.acciones){const t=a.tema||'Asuntos generales';if(!order.includes(t))order.push(t)}
   const filas=order.map(t=>({t,items:r.acciones.filter(a=>(a.tema||'Asuntos generales')===t)})).filter(g=>g.items.length).map(g=>{
-    const emps=[...new Set(g.items.map(a=>(persona(asis,a.responsable)||{}).empresa).filter(Boolean).map(e=>e.toUpperCase()))];
+    const emps=[...new Set(g.items.map(a=>(persona(asis,a.responsable)||{}).empresa).filter(Boolean))];
     const fs=g.items.map(a=>parseF(a.fecha)).filter(Boolean).sort((a,b)=>a-b);
-    const comp=fs.length?fdm(fs[0]):g.items.some(a=>/permanente/i.test(a.fecha))?'PERMANENTE':'POR EVENTO';
+    const comp=fs.length?fdm(fs[0]):g.items.some(a=>/permanente/i.test(a.fecha))?'Permanente':'Por evento';
     const obs=g.items.map(a=>{let t=a.tarea.trim().replace(/[.]$/,'')+'.';if(!intacto){const p=persona(asis,a.responsable);if(a.responsable)t+=' Responsable: '+(p?p.nombre:a.responsable)+'.';if(a.fecha)t+=' Fecha compromiso: '+a.fecha+'.'}return t}).join('\n');
     return{accion:g.t,contrato,asignado:emps,compromiso:comp,obs}});
   return{nombre:v('nombre')||'Reunión de seguimiento',lugar:v('lugar'),fecha,horario:v('horario'),lider:v('lider'),elabora:v('elabora'),numero:v('numero')||'01',
@@ -526,7 +526,7 @@ const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Se
 const largo=iso=>{const m=(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+' de '+MES[+m[2]-1]+' de '+m[1]:'Por definir'};
 const asisPDF=()=>{const a=asisActuales();return a.length?a:(D.P&&D.P.asisTexto)||[]};
 const filasAsis=()=>{const a=asisPDF();return a.length?a.map((x,i)=>'<tr><td>'+(i+1)+'.&nbsp; '+esc(x.nombre)+'</td><td>'+esc(x.puesto)+'</td><td>'+esc(x.empresa)+'</td><td></td></tr>').join(''):'<tr><td colspan="4" class="c" style="color:#8a94a1">Agrega a los participantes arriba</td></tr>'};
-const opcionesAsig=()=>{const P=D.P;const s=new Set();asisActuales().forEach(a=>a.empresa&&s.add(a.empresa.toUpperCase()));(P.asisTexto||[]).forEach(a=>a.empresa&&s.add(a.empresa.toUpperCase()));(P.extraAsig||[]).forEach(x=>s.add(x));P.filas.forEach(f=>f.asignado.forEach(x=>s.add(x)));return[...s]};
+const opcionesAsig=()=>{const P=D.P;const m=new Map();const add=x=>{x=String(x||'').trim();if(x&&!m.has(nrm(x)))m.set(nrm(x),x)};P.filas.forEach(f=>f.asignado.forEach(add));asisActuales().forEach(a=>add(a.empresa));(P.asisTexto||[]).forEach(a=>add(a.empresa));(P.extraAsig||[]).forEach(add);return[...m.values()]};
 const chips=(i)=>{const f=D.P.filas[i];return opcionesAsig().map(o=>'<label class="chip"><input type="checkbox" data-asig="'+esc(o)+'"'+(f.asignado.includes(o)?' checked':'')+'>'+esc(o)+'</label>').join('')+'<input class="addop" placeholder="+ otra" aria-label="Agregar otra opción de asignado" data-addop>'};
 const renderAsigOps=()=>{document.querySelectorAll('#paper [data-fila]').forEach(tr=>{tr.querySelector('.asig').innerHTML=chips(+tr.dataset.fila)});const all=$('#asigAll');if(all)all.innerHTML=opcionesAsig().map(o=>'<button class="sm" data-all="'+esc(o)+'" title="Marcar o quitar en todas las filas">'+esc(o)+'</button>').join(' ')};
 const ta=(v,attrs)=>'<textarea rows="1" '+attrs+'>'+esc(v)+'</textarea>';
@@ -555,16 +555,16 @@ $('#paper').addEventListener('input',e=>{const P=D.P,t=e.target;
   save()});
 $('#paper').addEventListener('change',e=>{const t=e.target;if(t.dataset.asig===undefined)return;const f=D.P.filas[+t.closest('[data-fila]').dataset.fila];const o=t.dataset.asig;
   f.asignado=t.checked?[...new Set([...f.asignado,o])]:f.asignado.filter(x=>x!==o);save()});
-$('#paper').addEventListener('keydown',e=>{const t=e.target;if(!t.hasAttribute('data-addop')||e.key!=='Enter')return;e.preventDefault();const v=t.value.trim().toUpperCase();if(!v)return;
-  const P=D.P;if(!P.extraAsig.includes(v))P.extraAsig.push(v);const f=P.filas[+t.closest('[data-fila]').dataset.fila];if(!f.asignado.includes(v))f.asignado.push(v);save();renderAsigOps();
+$('#paper').addEventListener('keydown',e=>{const t=e.target;if(!t.hasAttribute('data-addop')||e.key!=='Enter')return;e.preventDefault();let v=t.value.trim();if(!v)return;
+  const P=D.P;const ya=opcionesAsig().find(o=>nrm(o)===nrm(v));if(ya)v=ya;else P.extraAsig.push(v);const f=P.filas[+t.closest('[data-fila]').dataset.fila];if(!f.asignado.some(o=>nrm(o)===nrm(v)))f.asignado.push(v);save();renderAsigOps();
   const nx=document.querySelector('#paper [data-fila="'+t.closest('[data-fila]')?.dataset.fila+'"] [data-addop]');if(nx)nx.focus()});
 $('#paper').addEventListener('focusout',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-addop')&&t.value.trim()){t.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}});
 $('#paper').addEventListener('click',e=>{const P=D.P,b=e.target.closest('button');if(!b)return;
-  if(b.dataset.add){if(b.dataset.add==='filas')P.filas.push({accion:'',contrato:P.filas[0]?P.filas[0].contrato:'',asignado:P.filas[0]?[...P.filas[0].asignado]:[],compromiso:'POR EVENTO',obs:''});else P[b.dataset.add].push('');save();renderPrev();
+  if(b.dataset.add){if(b.dataset.add==='filas')P.filas.push({accion:'',contrato:P.filas[0]?P.filas[0].contrato:'',asignado:P.filas[0]?[...P.filas[0].asignado]:[],compromiso:'Por evento',obs:''});else P[b.dataset.add].push('');save();renderPrev();
     const sel=b.dataset.add==='filas'?'#paper [data-fila]:last-of-type textarea':'#paper [data-l="'+b.dataset.add+'"]:last-of-type textarea';const el=document.querySelector(sel);if(el)el.focus();return}
   if(b.hasAttribute('data-del')){const li=b.closest('[data-l]');P[li.dataset.l].splice(+li.dataset.i,1);save();renderPrev();return}
   if(b.hasAttribute('data-delf')){P.filas.splice(+b.closest('[data-fila]').dataset.fila,1);save();renderPrev();return}
-  if(b.id==='bCtAll'){const v=$('#ctAll').value.trim().toUpperCase();P.filas.forEach(f=>f.contrato=v);save();renderPrev();toast('Contrato aplicado a todas las filas');return}
+  if(b.id==='bCtAll'){const v=$('#ctAll').value.trim();P.filas.forEach(f=>f.contrato=v);save();renderPrev();toast('Contrato aplicado a todas las filas');return}
   if(b.dataset.all){const o=b.dataset.all;const todas=P.filas.every(f=>f.asignado.includes(o));P.filas.forEach(f=>{f.asignado=todas?f.asignado.filter(x=>x!==o):[...new Set([...f.asignado,o])]});save();renderAsigOps();return}});
 const previsualizar=(forzar)=>{if(!D.texto.trim()){toast('Pega primero el texto de la reunión');$('#texto').focus();return false}
   if(D.P&&!forzar&&!D.stale){$('#prev').scrollIntoView({behavior:'smooth'});return true}
@@ -614,7 +614,7 @@ const buildPdf=async P=>{
   lista('3.     Notas de reunión, decisiones y asuntos por resolver',clean(P.notas));
   room(120);const H2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:5.5,cellPadding:3,fontStyle:'bold'};
   const filas=P.filas.filter(f=>(f.accion||'').trim()||(f.obs||'').trim());
-  const body=filas.length?filas.map(f=>[{content:'•  '+(f.accion||'').trim(),styles:{fontStyle:'bold'}},(f.contrato||'').trim().toUpperCase(),(f.asignado||[]).join(' / '),(f.compromiso||'').trim().toUpperCase(),
+  const body=filas.length?filas.map(f=>[{content:'•  '+(f.accion||'').trim(),styles:{fontStyle:'bold'}},(f.contrato||'').trim(),(f.asignado||[]).join(' / '),(f.compromiso||'').trim(),
       (f.obs||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>/^[-–•]/.test(s)?s.replace(/^[–•]\s*/,'-'):'-'+s).join('\n')])
     :[[{content:'No se registraron acciones acordadas.',colSpan:5,styles:{halign:'center',textColor:110}}]];
   doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'4.     Acciones acordadas',colSpan:5}],['ACCIÓN','CONTRATO','ASIGNADO','COMPROMISO','OBSERVACIONES'].map(h=>({content:h,styles:H2}))],body,
@@ -631,6 +631,8 @@ $('#bPdf').addEventListener('click',async()=>{
   catch(e){console.error(e);toast(e&&e.message==='lib'?'No se pudo cargar el generador de PDF. Revisa tu conexión a internet.':'No se pudo generar el PDF.')}
   finally{b.disabled=false;b.textContent='Generar PDF'}});
 
+const caso=x=>{x=String(x||'').trim();if(!x||x!==x.toUpperCase()||!/[A-ZÁÉÍÓÚÑ]{2}/.test(x))return x;const e=asisActuales().map(a=>a.empresa).find(y=>y&&nrm(y)===nrm(x));if(e)return e;if(x.split(/\s+/).length===1&&x.length<=4)return x;return x.charAt(0)+x.slice(1).toLowerCase()};
+if(D.P&&!D.P.casoOk){D.P.filas.forEach(f=>{f.contrato=caso(f.contrato);f.compromiso=caso(f.compromiso);f.asignado=[...new Map(f.asignado.map(caso).map(x=>[nrm(x),x])).values()]});D.P.extraAsig=(D.P.extraAsig||[]).map(caso);D.P.casoOk=true;save()}
 const fill=()=>{$('#texto').value=D.texto;document.querySelectorAll('[name=modo]').forEach(r=>r.checked=r.value===(D.modo||'resumen'));renderAsis();cuenta();renderPrev()};
 fill();
 </script>
