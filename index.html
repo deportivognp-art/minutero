@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minuta de reunión</title>
 <style>
-:root{--az:#0b6a9f;--bg:#f3f5f8;--tx:#1d2530;--mu:#5d6876;--ln:#d5dbe3}
+:root{--az:#0b6a9f;--ln2:#3d6fb2;--bg:#f3f5f8;--tx:#1d2530;--mu:#5d6876;--ln:#d5dbe3;--beige:#ecebe1}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 header{background:#fff;border-bottom:3px solid var(--az)}
-.hd{max-width:960px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
+.hd{max-width:1000px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
 .hd img{height:36px}
 .hd h1{font-size:18px;margin:0;font-weight:650;flex:1}
-.wrap{max-width:960px;margin:0 auto;padding:20px 18px 120px}
-.steps{display:flex;gap:10px;margin:0 0 16px;flex-wrap:wrap;font-size:13px;color:var(--mu)}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 18px 120px}
+.steps{display:flex;gap:14px;margin:0 0 16px;flex-wrap:wrap;font-size:13px;color:var(--mu)}
 .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--az);color:#fff;font-size:12px;margin-right:6px}
 .card{background:#fff;border:1px solid var(--ln);border-radius:10px;margin:0 0 16px;overflow:hidden}
 .card>h2{margin:0;background:var(--az);color:#fff;font-size:15px;font-weight:650;padding:10px 16px;display:flex;align-items:center;gap:10px}
@@ -24,74 +24,108 @@ header{background:#fff;border-bottom:3px solid var(--az)}
 input,textarea{font:inherit;color:var(--tx);border:1px solid #c4ccd6;border-radius:7px;padding:8px 10px;background:#fff;width:100%;min-width:0}
 input:focus,textarea:focus{outline:2px solid rgba(11,106,159,.35);border-color:var(--az)}
 textarea{resize:vertical}
-#texto{min-height:320px;font-size:14px;line-height:1.5}
-.row{display:grid;grid-template-columns:28px 1.4fr 1fr 1fr 38px;gap:8px;align-items:center;margin-bottom:8px}
+#texto{min-height:300px;font-size:14px;line-height:1.5}
+.prow{display:grid;grid-template-columns:28px 1.4fr 1fr 1fr 38px;gap:8px;align-items:center;margin-bottom:8px}
 .colh{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
 .num{font-weight:650;color:var(--mu);text-align:right}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #c4ccd6;background:#fff;color:var(--tx);padding:8px 14px;font-weight:600}
 button:hover{background:#eef3f8}
 button.pri{background:var(--az);border-color:var(--az);color:#fff}
 button.pri:hover{background:#095a87}
-button.big{padding:12px 26px;font-size:16px}
-button.x{width:38px;height:38px;padding:0;color:#8a94a1;font-size:18px;line-height:1}
+button.big{padding:12px 24px;font-size:16px}
+button.sm{padding:5px 10px;font-size:13px}
+button.x{width:34px;height:34px;padding:0;color:#8a94a1;font-size:18px;line-height:1;flex:none}
 button.x:hover{color:#c0392b;background:#fdf0ee}
 button:disabled{opacity:.55;cursor:default}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
-details.card>summary{cursor:pointer;padding:12px 16px;font-weight:650;color:var(--az);list-style:none}
-details.card>summary::-webkit-details-marker{display:none}
-details.card>summary::before{content:"▸ ";}
-details.card[open]>summary::before{content:"▾ ";}
-details.card>summary span{font-weight:400;color:var(--mu);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;padding:0 16px 16px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mu)}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
-.bar .bi{max-width:960px;margin:0 auto;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.bar .st{flex:1;font-size:13px;color:var(--mu);min-width:200px}
+.modo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.modo label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:9px;padding:10px 12px;cursor:pointer;font-size:14px}
+.modo label:has(input:checked){border-color:var(--az);background:#f0f7fc;box-shadow:inset 0 0 0 1px var(--az)}
+.modo input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--az)}
+.modo b{display:block}.modo span{color:var(--mu);font-size:13px}
+/* previsualización con aspecto de la minuta */
+#prev .in{background:#e9edf2;padding:18px}
+.paper{background:#fff;max-width:860px;margin:0 auto;padding:28px 30px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:13px;color:#2d2d2d}
+.paper input,.paper textarea{border:1px dashed transparent;border-radius:4px;padding:3px 5px;font-size:13px;background:transparent}
+.paper input:hover,.paper textarea:hover{border-color:#b9c6d4;background:#fbfcfd}
+.paper input:focus,.paper textarea:focus{border-style:solid;background:#fff}
+.ph{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start;margin-bottom:12px}
+.ph img{width:180px;margin-top:10px}
+.htab{border-top:14px solid var(--az)}
+.htab .r{display:grid;grid-template-columns:150px 1fr;align-items:center;background:var(--beige);padding:0 6px}
+.htab .r label{text-align:right;font-size:12px;padding-right:8px;color:#000}
+.htab .r input{font-size:12px;padding:2px 5px}
+.htab .r.b input{font-weight:700}
+.htab .r.sep{border-bottom:1px solid var(--ln2)}
+.htab .r.el{background:#fff;border-bottom:1.5px solid var(--ln2)}
+.htab .r.el label{color:var(--az);font-weight:700}.htab .r.el input{color:var(--az)}
+.pol{font-size:10.5px;margin:4px 0 12px}.pol ul{margin:2px 0 0;padding-left:26px}
+.sec{border:1px solid var(--ln2);margin:0 0 12px}
+.sec>.st{background:var(--az);color:#fff;font-weight:700;font-size:12.5px;padding:6px 10px;display:flex;align-items:center;gap:10px}
+.sec>.st .nn{min-width:18px}
+.sec>.st button{margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)}
+.sec .li{display:flex;gap:6px;align-items:flex-start;padding:2px 8px}
+.sec .li:first-of-type{padding-top:6px}.sec .li:last-of-type{padding-bottom:6px}
+.sec .li .bul{padding-top:4px;flex:none;width:12px;text-align:center}
+.sec textarea{min-height:0;overflow:hidden}
+table.pt{width:100%;border-collapse:collapse;font-size:12px}
+table.pt th{font-size:10.5px;font-weight:700;padding:4px;border:1px solid var(--ln2);background:#fff}
+table.pt td{border:1px solid var(--ln2);padding:3px 4px;vertical-align:middle}
+table.pt td.c{text-align:center}
+.asig{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #c4ccd6;border-radius:20px;padding:2px 8px;font-size:11px;cursor:pointer;user-select:none;background:#fff}
+.chip input{width:13px;height:13px;margin:0;accent-color:var(--az)}
+.chip:has(input:checked){background:#e6f1f9;border-color:var(--az);color:#064a70;font-weight:600}
+.addop{width:88px!important;font-size:11px!important;border:1px dashed #b9c6d4!important;border-radius:20px!important;text-align:center}
+.applyall{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;background:#f6f8fb;border-bottom:1px solid var(--ln2);font-size:12px}
+.applyall input.ct{width:220px;border:1px solid #c4ccd6;background:#fff}
+.stale{background:#fff8e6;border:1px solid #f0d9a0;color:#6b4a00;border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -4px 14px rgba(0,0,0,.06);z-index:5}
+.bar .bi{max-width:1000px;margin:0 auto;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .st{flex:1;font-size:13px;color:var(--mu);min-width:180px}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#14202c;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:9;max-width:90vw}
 [hidden]{display:none!important}
-@media (max-width:720px){
-  .grid{grid-template-columns:1fr}
-  .row{grid-template-columns:1fr 38px;border-bottom:1px solid var(--ln);padding-bottom:10px}
-  .row .num{display:none}.row input{grid-column:1}.row .x{grid-column:2;grid-row:1}
-  .colh{display:none}
+@media (max-width:760px){
+  .prow{grid-template-columns:1fr 38px;border-bottom:1px solid var(--ln);padding-bottom:10px}
+  .prow .num{display:none}.prow input{grid-column:1}.prow .x{grid-column:2;grid-row:1}
+  .colh{display:none}.modo{grid-template-columns:1fr}
+  .paper{padding:14px}.ph{grid-template-columns:1fr}.htab .r{grid-template-columns:1fr}.htab .r label{text-align:left}
+  table.pt,table.pt tbody,table.pt tr,table.pt td{display:block;width:100%}table.pt thead{display:none}
+  table.pt tr{border-bottom:2px solid var(--ln2)}table.pt td{border:0;border-bottom:1px solid #e3e8ee}
+  table.pt td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:700;color:var(--mu)}
 }
 </style>
 </head>
 <body>
 <header><div class="hd"><img id="logo" alt="BESCO"><h1>Minuta de reunión</h1><button id="bNew" title="Borrar todo y empezar una minuta nueva">Nueva minuta</button></div></header>
 <main class="wrap">
-<div class="steps"><span><b>1</b>Agrega a los participantes</span><span><b>2</b>Pega el texto de la reunión</span><span><b>3</b>Genera el PDF</span></div>
+<div class="steps"><span><b>1</b>Agrega a los participantes</span><span><b>2</b>Pega el texto de la reunión</span><span><b>3</b>Previsualiza y corrige</span><span><b>4</b>Genera el PDF</span></div>
 
 <section class="card"><h2>Participantes <span class="tag" id="nAsis">0</span></h2><div class="in">
-  <div class="row colh"><span></span><span>Nombre</span><span>Puesto</span><span>Empresa</span><span></span></div>
+  <div class="prow colh"><span></span><span>Nombre</span><span>Puesto</span><span>Empresa</span><span></span></div>
   <div id="asisL"></div>
   <button id="bAdd">+ Agregar participante</button>
 </div></section>
 
 <section class="card"><h2>Texto de la reunión</h2><div class="in">
-  <p class="hint">Pega la transcripción, las notas o el resumen de la reunión. Con este texto se acomodan en el PDF la agenda, las notas y decisiones, y las acciones acordadas.</p>
-  <textarea id="texto" placeholder="Pega aquí el texto de la reunión…"></textarea>
+  <div class="modo" role="radiogroup" aria-label="Cómo usar el texto">
+    <label><input type="radio" name="modo" value="resumen"><div><b>Resumir y redactar</b><span>La app acomoda el texto por temas y lo redacta en lenguaje empresarial.</span></div></label>
+    <label><input type="radio" name="modo" value="intacto"><div><b>Dejar el texto intacto</b><span>La app solo acomoda el texto por temas; las frases quedan tal como las pegaste.</span></div></label>
+  </div>
+  <textarea id="texto" placeholder="Pega aquí la transcripción, las notas o el resumen de la reunión…"></textarea>
   <div class="tools"><button id="bFile">Abrir archivo .txt</button><input type="file" id="file" accept=".txt,.srt,.vtt,.md,text/plain" hidden><span class="hint" id="nTxt" style="margin:0"></span></div>
 </div></section>
 
-<details class="card" id="opt"><summary>Datos del encabezado <span>(opcional: si no los llenas, se toman del texto cuando vienen ahí)</span></summary>
-  <div class="grid">
-    <label class="f" style="grid-column:1/-1">Nombre de la reunión<input id="nombre" placeholder="Junta de operaciones"></label>
-    <label class="f">Lugar<input id="lugar" placeholder="CDMX"></label>
-    <label class="f">Fecha<input id="fecha" type="date"></label>
-    <label class="f">Horario<input id="horario" placeholder="11:00 HRS"></label>
-    <label class="f">Líder de reunión<input id="lider" list="dlP" placeholder="Nombre"></label>
-    <label class="f">Quién elabora la minuta<input id="elabora" list="dlP" placeholder="Nombre"></label>
-    <label class="f">Número de minuta<input id="numero" placeholder="01"></label>
-    <label class="f">Contrato<input id="contrato" placeholder="GNP"></label>
-    <label class="f">Asignado<input id="asignado" placeholder="GRUPO BESCO"></label>
-  </div>
-</details>
+<section class="card" id="prev" hidden><h2>Previsualización de la minuta <span class="tag">haz clic en cualquier texto para corregirlo</span></h2><div class="in">
+  <div class="stale" id="stale" hidden>Cambiaste el texto o el modo después de previsualizar. <button class="sm" id="bRe">Volver a acomodar el texto</button></div>
+  <div class="paper" id="paper"></div>
+</div></section>
 <datalist id="dlP"></datalist><datalist id="dlE"></datalist>
 </main>
 
 <div class="bar"><div class="bi">
   <span class="st" id="st">Se guarda automáticamente en este navegador.</span>
+  <button id="bPrev" class="big">Previsualizar</button>
   <button class="pri big" id="bPdf">Generar PDF</button>
 </div></div>
 
@@ -288,7 +322,7 @@ const redactar=t=>{t=String(t).trim().replace(LEAD,'').replace(/^[A-ZÁÉÍÓÚ�
 
 /* ---- principal ---- */
 const LABEL=/^([A-ZÁÉÍÓÚÑ0-9][^:]{2,50}):\s+(\S.*)$/;
-const organizar=(texto,{asistentes=[],fecha=null}={})=>{
+const organizar=(texto,{asistentes=[],fecha=null,intacto=false}={})=>{
   const base=fecha?new Date(fecha+'T12:00:00'):new Date();
   const L=limpiar(texto);if(!L.length)return{agenda:[],acciones:[],modo:'vacio'};
   const P=personas(asistentes,[...new Set(L.map(l=>l.who).filter(Boolean))]);
@@ -359,7 +393,7 @@ const organizar=(texto,{asistentes=[],fecha=null}={})=>{
   const keyOf=t=>new Set((norm(t).match(/[a-zñ0-9]{4,}/g)||[]).filter(w=>!STOP.has(w)));
   const pushA=(c,a)=>{let txt=a.txt;const pm=txt.match(/\s*[(\[]\s*([A-ZÁÉÍÓÚÑ][^()\[\]]{2,40})[)\]]\s*$/);if(pm){c={...c,paren:pm[1].trim()};txt=txt.slice(0,pm.index).trim()}
     const k=keyOf(txt);if(seenA.some(s2=>{const i=[...k].filter(w=>s2.has(w)).length;return i/Math.max(1,new Set([...k,...s2]).size)>.6}))return;seenA.push(k);
-    const f=fechaDe(c.s,base)||'';acc.push({tema:c.seg||'',tarea:pulir(txt,f),responsable:resp(c,a),fecha:f})};
+    const f=fechaDe(c.s,base)||'';acc.push({tema:c.seg||'',tarea:intacto?String(c.s).trim().replace(/^\s*([-–•*·]|\d{1,2}[.)])\s+/,'').replace(/[.;]+$/,''):pulir(txt,f),responsable:resp(c,a),fecha:f})};
   // verbo conjugado en cualquier persona al inicio de una línea de acciones: "Carlos programará la limpieza..."
   const deLinea=t=>{const w=t.split(/\s+/);for(let i=0;i<Math.min(w.length,6);i++){const x=w[i].replace(/[.,;:]+$/,'');const v=verbo(x)||(esInf(x)?[x.toLowerCase(),'gen']:null);
       if(v){const suj=w.slice(0,i).join(' ');let o=w.slice(i+1).join(' ');return{txt:recortar(cap(v[0])+(o?' '+o:'')),per:v[1]==='yo'?'yo':'gen',sujeto:suj}}}
@@ -380,6 +414,9 @@ const organizar=(texto,{asistentes=[],fecha=null}={})=>{
     pushA({...c,seg:b||agenda[0]||'Asuntos generales',prev:[]},a)}
   // ---- notas: decisiones, datos y pendientes por tema, en redacción impersonal ----
   const notas=[];let proxima='';
+  if(intacto){for(const sg of segs){const ts=sg.sents.filter(x=>!x.usado&&!all.find(c=>c.s===x.s&&c.i===x.i&&c.usado)).map(x=>x.s.trim()).filter(Boolean);
+      notas.push(ts.length?sg.tema+': '+ts.map(t=>/[.!?:]$/.test(t)?t:t+'.').join(' '):sg.tema+'.')}
+    return{agenda,notas,acciones:acc,modo}}
   for(const sg of segs){const cand=[];
     sg.sents.forEach((x,k)=>{if(x.usado||all.find(c=>c.s===x.s&&c.i===x.i&&c.usado))return;const t=x.s.trim();if(/\?\s*$/.test(t)||/^¿/.test(t))return;
       if(RXN.prox.test(t)){proxima=t;return}
@@ -403,18 +440,18 @@ return{organizar,fechaDe,redactar,pulir,_t:{accionDe,tituloDe,limpiar,partir}};
 const LOGO='data:image/jpeg;base64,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q4rhrTSr29kCQwMSfXivZPh54EGmH7bcjdcMMZI+6PQVlW+p4ajyq0pFw9vVqc2yPOPHFq8WrtIR1PNYmjapLo2sWuowgF4HDAevrXtfjnwab+NpYEywHavGL7RLyylZXiYYPpU5fjqfsvYVtB4rDz5/aQPpDQvGuha7ZJNb6hAkhHzwyuEdT6YNc38Q/F+k2mmvbxXUU9ywwscThj+OOleCeVKD9xs/SpYbK5uH2xwuxPtTWW4ZS53U93toDxVZx5eXUhdi7sx6scmvcfhLpL6VoM9/Ou17k7gD2UdK5Dwf8PJ767juL9P3anITHB+teneJL2LQdCMMWFO3aAKjMsdCpH2NLYrC4aUX7SZwXjTVzqOrGJWzHEf1rmaWWRnZ5HJLEkk1HGWZAzcE9q8haHaOZgqkmjPGTxT2tppYfMSMsinmtfRvDVzrSyfIyxqO460rhYxQQwyDkV0fgzTZr3X4JUd40hYMWXr9KoR+Fr+G/NokZKFuCe1eweF/D8WkWKDaN+Mk+ppN6DSOhXoKWiipKCiiigAooooA5vxN4cj1m1ZSPmxXDWHw4isLhrx4yZVUhfT64r12msisMEUmk9yozlG/K7XPmzVfB2oXetyFUYI7dducV6b4Q8G/2H4cni3GSWY72ZlwemMV6B9it927ylz64qYIoXAAxUqnFPmS1OieNrzpKjKXurpofNuueD7+41txFHtLtySDivZvh7oDeHvDUdpIytIWLuwGMk/5FdI2n2zvvaJd3rirCIqDCjAoVOKlzLcU8ZWnRVGT91DutZN/4fstRbdPGGPuK1qKs5jDtfC2nWh/dwr+VQX/AIN0y+JLwrn6V0dFAHHwfD7SoZA/lKfwrpLPTbeyQLDGq49BVyigAqpd6bbXqFZo1bPqKt0UAclc+AdKuGLeUoz7VHD8PdKifd5SmuxooAzrHRrOwUCGJRj2rQwMYxS0UAUL3SLS+UiaJTn2rAuPh/pUzZ8pR+FddRQBxsXw70qNsmMH8K3LDw9YWGPKhUEd8VrUUAIAFGAMCmSwxzKVdQQfWpKKAOdvvB2mXrFmhUE+1Zo+HOlB8+WK7SigDCsPCmnWBBjhXI9q20jWNQqgAU6igBrIrjDAEVkX3hrT77PmQrk+1bNFAHGSfDrSnfPlrV6y8FaXZsCsKkj2rpaKAIIraK2jxEgGPQV5n45sNS1C5UQxsyqeB2r1Oo2hjY/MgP4UAeGxeF72OzaaeI7scLisy10m/ubryFt2XnG4jivoN7SF12tGMfSok0y0jbcsKg/Sndisc7oXhS3h0aKCZAzYyxx1Nb1jpUFgm2NABV4AKMClpDK32C383zPLG71xVkDAwKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KEY='minuta.simple.v1';
+const KEY='minuta.simple.v2';
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const FIELDS=['nombre','lugar','fecha','horario','lider','elabora','numero','contrato','asignado'];
-const blank=()=>({asistentes:[{nombre:'',puesto:'',empresa:''}],texto:'',...Object.fromEntries(FIELDS.map(k=>[k,'']))});
-let D;try{D=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch{D=blank()}
+const blank=()=>({asistentes:[{nombre:'',puesto:'',empresa:''}],texto:'',modo:'resumen',P:null,stale:false});
+let D;try{const old=JSON.parse(localStorage.getItem('minuta.simple.v1')||'null');D=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'null')||(old?{asistentes:old.asistentes,texto:old.texto}:{}))}catch{D=blank()}
 let tS=0;const save=()=>{clearTimeout(tS);tS=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(D));$('#st').textContent='Guardado en este navegador · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}catch{$('#st').textContent='No se pudo guardar en este navegador.'}},300)};
 addEventListener('pagehide',()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}});
 let tt=0;const toast=m=>{let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4000)};
 $('#logo').src=LOGO;
+const marcarCambio=()=>{if(D.P&&!D.stale){D.stale=true;$('#stale').hidden=false}};
 
 /* ---- participantes ---- */
-const renderAsis=()=>{$('#asisL').innerHTML=D.asistentes.map((a,i)=>'<div class="row" data-i="'+i+'"><span class="num">'+(i+1)+'.</span>'+
+const renderAsis=()=>{$('#asisL').innerHTML=D.asistentes.map((a,i)=>'<div class="prow" data-i="'+i+'"><span class="num">'+(i+1)+'.</span>'+
   '<input data-k="nombre" placeholder="Nombre" aria-label="Nombre del participante '+(i+1)+'" value="'+esc(a.nombre)+'">'+
   '<input data-k="puesto" placeholder="Puesto" aria-label="Puesto" value="'+esc(a.puesto)+'">'+
   '<input data-k="empresa" placeholder="Empresa" aria-label="Empresa" list="dlE" value="'+esc(a.empresa)+'">'+
@@ -422,19 +459,18 @@ const renderAsis=()=>{$('#asisL').innerHTML=D.asistentes.map((a,i)=>'<div class=
 const upd=()=>{const ok=D.asistentes.filter(a=>a.nombre.trim());$('#nAsis').textContent=ok.length+(ok.length===1?' participante':' participantes');
   $('#dlP').innerHTML=ok.map(a=>'<option value="'+esc(a.nombre.trim())+'">').join('');
   $('#dlE').innerHTML=[...new Set(D.asistentes.map(a=>a.empresa.trim()).filter(Boolean))].map(e=>'<option value="'+esc(e)+'">').join('')};
-$('#asisL').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;D.asistentes[+r.dataset.i][e.target.dataset.k]=e.target.value;upd();save()});
-$('#asisL').addEventListener('click',e=>{if(!e.target.classList.contains('x'))return;D.asistentes.splice(+e.target.closest('[data-i]').dataset.i,1);if(!D.asistentes.length)D.asistentes.push({nombre:'',puesto:'',empresa:''});renderAsis();save()});
+const asisPrev=()=>{const el=$('#asisPrev');if(el)el.innerHTML=filasAsis()};
+$('#asisL').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;D.asistentes[+r.dataset.i][e.target.dataset.k]=e.target.value;upd();asisPrev();if(e.target.dataset.k==='empresa'&&D.P)renderAsigOps();save()});
+$('#asisL').addEventListener('click',e=>{if(!e.target.classList.contains('x'))return;D.asistentes.splice(+e.target.closest('[data-i]').dataset.i,1);if(!D.asistentes.length)D.asistentes.push({nombre:'',puesto:'',empresa:''});renderAsis();asisPrev();if(D.P)renderAsigOps();save()});
 $('#asisL').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k==='empresa'&&+e.target.closest('[data-i]').dataset.i===D.asistentes.length-1){e.preventDefault();$('#bAdd').click()}});
-$('#bAdd').addEventListener('click',()=>{const last=D.asistentes[D.asistentes.length-1];D.asistentes.push({nombre:'',puesto:'',empresa:last?last.empresa:''});renderAsis();save();$('#asisL .row:last-child input').focus()});
+$('#bAdd').addEventListener('click',()=>{const last=D.asistentes[D.asistentes.length-1];D.asistentes.push({nombre:'',puesto:'',empresa:last?last.empresa:''});renderAsis();save();$('#asisL .prow:last-child input').focus()});
 
-/* ---- texto y encabezado ---- */
+/* ---- texto ---- */
 const cuenta=()=>{const n=(D.texto.match(/\S+/g)||[]).length;$('#nTxt').textContent=n?n.toLocaleString('es-MX')+' palabras':''};
-$('#texto').addEventListener('input',e=>{D.texto=e.target.value;cuenta();save()});
+$('#texto').addEventListener('input',e=>{D.texto=e.target.value;cuenta();marcarCambio();save()});
+document.querySelectorAll('[name=modo]').forEach(r=>r.addEventListener('change',e=>{D.modo=e.target.value;marcarCambio();save()}));
 $('#bFile').addEventListener('click',()=>$('#file').click());
-$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;D.texto=await f.text();$('#texto').value=D.texto;cuenta();save();e.target.value='';toast('Archivo cargado: '+f.name)});
-FIELDS.forEach(k=>$('#'+k).addEventListener('input',e=>{D[k]=e.target.value;save()}));
-const fill=()=>{$('#texto').value=D.texto;FIELDS.forEach(k=>$('#'+k).value=D[k]||'');renderAsis();cuenta()};
-$('#bNew').addEventListener('click',()=>{if(!confirm('¿Borrar los participantes, el texto y los datos para empezar una minuta nueva?'))return;D=blank();fill();save();scrollTo(0,0)});
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;D.texto=await f.text();$('#texto').value=D.texto;cuenta();marcarCambio();save();e.target.value='';toast('Archivo cargado: '+f.name)});
 
 /* encabezado escrito en el texto: "Lugar: CDMX", "Fecha: 14/12/2026", etc. */
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -455,88 +491,147 @@ const encabezado=t=>{const H={objetivos:[],asistentes:[]};const out=[];let lista
     out.push(raw)}
   H.resto=out.join('\n');return H};
 
+
+const fdm=d=>d.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
+const parseF=s=>{const m=String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null};
+const TIT=/^(ing|lic|arq|dr|dra|sr|sra|mtro|mtra|c\.?p)\.?$/;
+const asisActuales=()=>D.asistentes.filter(a=>a.nombre.trim()).map(a=>({nombre:a.nombre.trim(),puesto:a.puesto.trim(),empresa:a.empresa.trim()}));
+const persona=(asis,txt)=>{if(!txt)return null;const k=nrm(txt).split(/\s+/).filter(w=>w.length>2&&!TIT.test(w));return asis.find(x=>k.some(w=>nrm(x.nombre).split(/\s+/).includes(w)))||null};
+
+/* ---- acomodar el texto en la minuta ---- */
+const armar=()=>{
+  const H=encabezado(D.texto);const prev=D.P||{};
+  let asis=asisActuales();
+  if(!asis.length&&H.asistentes.length)asis=H.asistentes.map(x=>{const p=x.split(/\s*[–—|,-]\s+/);return{nombre:p[0]||x,puesto:p[1]||'',empresa:p[2]||''}});
+  const v=k=>(typeof H[k]==='string'?H[k].trim():'')||(prev[k]||'');
+  const fecha=v('fecha')||hoy();
+  const intacto=D.modo==='intacto';
+  const r=Organizador.organizar(H.resto,{asistentes:asis,fecha,intacto});
+  let objetivos=H.objetivos.slice();
+  if(!objetivos.length){const m=H.resto.match(/\b(?:el objetivo(?: de (?:la|esta) (?:reuni[oó]n|junta))? es|el prop[oó]sito(?: de (?:la|esta) (?:reuni[oó]n|junta))? es|nos reunimos para|la reuni[oó]n es para|esta reuni[oó]n es para)\s+([^.\n]{8,160})/i);
+    objetivos=m?[m[1].trim().replace(/^./,c=>c.toUpperCase())]:(prev.objetivos&&prev.objetivos.length?prev.objetivos:(r.agenda.length?['Dar seguimiento a los temas en agenda y definir las acciones a realizar']:[]))}
+  const contrato=(v('contrato')||'').toUpperCase();
+  const order=[...r.agenda];for(const a of r.acciones){const t=a.tema||'Asuntos generales';if(!order.includes(t))order.push(t)}
+  const filas=order.map(t=>({t,items:r.acciones.filter(a=>(a.tema||'Asuntos generales')===t)})).filter(g=>g.items.length).map(g=>{
+    const emps=[...new Set(g.items.map(a=>(persona(asis,a.responsable)||{}).empresa).filter(Boolean).map(e=>e.toUpperCase()))];
+    const fs=g.items.map(a=>parseF(a.fecha)).filter(Boolean).sort((a,b)=>a-b);
+    const comp=fs.length?fdm(fs[0]):g.items.some(a=>/permanente/i.test(a.fecha))?'PERMANENTE':'POR EVENTO';
+    const obs=g.items.map(a=>{let t=a.tarea.trim().replace(/[.]$/,'')+'.';if(!intacto){const p=persona(asis,a.responsable);if(a.responsable)t+=' Responsable: '+(p?p.nombre:a.responsable)+'.';if(a.fecha)t+=' Fecha compromiso: '+a.fecha+'.'}return t}).join('\n');
+    return{accion:g.t,contrato,asignado:emps,compromiso:comp,obs}});
+  return{nombre:v('nombre')||'Reunión de seguimiento',lugar:v('lugar'),fecha,horario:v('horario'),lider:v('lider'),elabora:v('elabora'),numero:v('numero')||'01',
+    objetivos,agenda:r.agenda,notas:r.notas||[],filas,asisTexto:asisActuales().length?[]:asis,extraAsig:prev.extraAsig||[]}};
+
+/* ---- previsualización editable ---- */
+const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const largo=iso=>{const m=(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+' de '+MES[+m[2]-1]+' de '+m[1]:'Por definir'};
+const asisPDF=()=>{const a=asisActuales();return a.length?a:(D.P&&D.P.asisTexto)||[]};
+const filasAsis=()=>{const a=asisPDF();return a.length?a.map((x,i)=>'<tr><td>'+(i+1)+'.&nbsp; '+esc(x.nombre)+'</td><td>'+esc(x.puesto)+'</td><td>'+esc(x.empresa)+'</td><td></td></tr>').join(''):'<tr><td colspan="4" class="c" style="color:#8a94a1">Agrega a los participantes arriba</td></tr>'};
+const opcionesAsig=()=>{const P=D.P;const s=new Set();asisActuales().forEach(a=>a.empresa&&s.add(a.empresa.toUpperCase()));(P.asisTexto||[]).forEach(a=>a.empresa&&s.add(a.empresa.toUpperCase()));(P.extraAsig||[]).forEach(x=>s.add(x));P.filas.forEach(f=>f.asignado.forEach(x=>s.add(x)));return[...s]};
+const chips=(i)=>{const f=D.P.filas[i];return opcionesAsig().map(o=>'<label class="chip"><input type="checkbox" data-asig="'+esc(o)+'"'+(f.asignado.includes(o)?' checked':'')+'>'+esc(o)+'</label>').join('')+'<input class="addop" placeholder="+ otra" aria-label="Agregar otra opción de asignado" data-addop>'};
+const renderAsigOps=()=>{document.querySelectorAll('#paper [data-fila]').forEach(tr=>{tr.querySelector('.asig').innerHTML=chips(+tr.dataset.fila)});const all=$('#asigAll');if(all)all.innerHTML=opcionesAsig().map(o=>'<button class="sm" data-all="'+esc(o)+'" title="Marcar o quitar en todas las filas">'+esc(o)+'</button>').join(' ')};
+const ta=(v,attrs)=>'<textarea rows="1" '+attrs+'>'+esc(v)+'</textarea>';
+const lista=(k,items,ph)=>items.map((t,i)=>'<div class="li" data-l="'+k+'" data-i="'+i+'"><span class="bul">•</span>'+ta(t,'data-v aria-label="'+ph+' '+(i+1)+'"')+'<button class="x" data-del title="Quitar" aria-label="Quitar">×</button></div>').join('');
+const renderPrev=()=>{const P=D.P;if(!P){$('#prev').hidden=true;return}
+  $('#prev').hidden=false;$('#stale').hidden=!D.stale;
+  const H=(k,l,c,type)=>'<div class="r '+(c||'')+'"><label for="h_'+k+'">'+l+'</label><input id="h_'+k+'" data-h="'+k+'" '+(type?'type="'+type+'"':'')+' value="'+esc(P[k])+'" placeholder="Por definir"'+(k==='lider'||k==='elabora'?' list="dlP"':'')+'></div>';
+  $('#paper').innerHTML='<div class="ph"><img src="'+LOGO+'" alt="BESCO"><div class="htab">'+H('nombre','Nombre de la reunión:','b')+H('lugar','Lugar:')+H('numero','Número de Minuta:','sep')+H('fecha','Fecha (dd/mm/aaaa):','b','date')+H('horario','Horario:')+H('lider','Líder de reunión:')+H('elabora','Quién elabora la minuta:','el')+'</div></div>'+
+   '<div class="pol">Políticas de minutas de reunión:<ul><li>Publicar dentro de las siguientes 24 horas del fin de la reunión</li><li>Enviar minutas vía e-mail a todos los interesados</li><li>Revisar cumplimiento y / o avance de las acciones acordadas en la siguiente reunión</li></ul></div>'+
+   '<div class="sec"><div class="st"><span class="nn">1.</span>Objetivo(s) de reunión<button class="sm" data-add="objetivos">+ Agregar</button></div>'+lista('objetivos',P.objetivos,'Objetivo')+'</div>'+
+   '<div class="sec"><div class="st">Asistentes <span style="font-weight:400;font-size:11px;opacity:.85">(se editan en Participantes)</span></div><table class="pt"><thead><tr><th>Nombre</th><th>Puesto</th><th>Empresa</th><th style="width:18%"></th></tr></thead><tbody id="asisPrev">'+filasAsis()+'</tbody></table></div>'+
+   '<div class="sec"><div class="st"><span class="nn">2.</span>Agenda de reunión<button class="sm" data-add="agenda">+ Agregar</button></div>'+lista('agenda',P.agenda,'Tema')+'</div>'+
+   '<div class="sec"><div class="st"><span class="nn">3.</span>Notas de reunión, decisiones y asuntos por resolver<button class="sm" data-add="notas">+ Agregar</button></div>'+lista('notas',P.notas,'Nota')+'</div>'+
+   '<div class="sec"><div class="st"><span class="nn">4.</span>Acciones acordadas<button class="sm" data-add="filas">+ Agregar fila</button></div>'+
+   '<div class="applyall"><label>Contrato para todas las filas: <input class="ct" id="ctAll" placeholder="SISTEMA DE GESTIÓN DE PROYECTOS"></label><button class="sm" id="bCtAll">Aplicar</button><span style="margin-left:8px">Asignado en todas:</span><span id="asigAll"></span></div>'+
+   '<table class="pt"><thead><tr><th style="width:19%">ACCIÓN</th><th style="width:15%">CONTRATO</th><th style="width:17%">ASIGNADO</th><th style="width:12%">COMPROMISO</th><th>OBSERVACIONES</th><th style="width:34px"></th></tr></thead><tbody>'+
+   (P.filas.length?P.filas.map((f,i)=>'<tr data-fila="'+i+'"><td data-l="ACCIÓN">'+ta(f.accion,'data-f="accion" aria-label="Acción" style="font-weight:700"')+'</td><td class="c" data-l="CONTRATO">'+ta(f.contrato,'data-f="contrato" aria-label="Contrato" style="text-align:center"')+'</td><td data-l="ASIGNADO"><div class="asig"></div></td><td class="c" data-l="COMPROMISO"><input data-f="compromiso" aria-label="Compromiso" value="'+esc(f.compromiso)+'" style="text-align:center"></td><td data-l="OBSERVACIONES">'+ta(f.obs,'data-f="obs" aria-label="Observaciones, una por línea"')+'</td><td class="c"><button class="x" data-delf title="Quitar fila" aria-label="Quitar fila">×</button></td></tr>').join('')
+     :'<tr><td colspan="6" class="c" style="color:#8a94a1;padding:10px">No se encontraron acciones en el texto. Usa “+ Agregar fila”.</td></tr>')+'</tbody></table></div>';
+  renderAsigOps();autosize()};
+const autosize=()=>document.querySelectorAll('#paper textarea').forEach(t=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'});
+$('#paper').addEventListener('input',e=>{const P=D.P,t=e.target;
+  if(t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
+  if(t.dataset.h){P[t.dataset.h]=t.value}
+  else if(t.hasAttribute('data-v')){const li=t.closest('[data-l]');P[li.dataset.l][+li.dataset.i]=t.value}
+  else if(t.dataset.f){P.filas[+t.closest('[data-fila]').dataset.fila][t.dataset.f]=t.value}
+  save()});
+$('#paper').addEventListener('change',e=>{const t=e.target;if(t.dataset.asig===undefined)return;const f=D.P.filas[+t.closest('[data-fila]').dataset.fila];const o=t.dataset.asig;
+  f.asignado=t.checked?[...new Set([...f.asignado,o])]:f.asignado.filter(x=>x!==o);save()});
+$('#paper').addEventListener('keydown',e=>{const t=e.target;if(!t.hasAttribute('data-addop')||e.key!=='Enter')return;e.preventDefault();const v=t.value.trim().toUpperCase();if(!v)return;
+  const P=D.P;if(!P.extraAsig.includes(v))P.extraAsig.push(v);const f=P.filas[+t.closest('[data-fila]').dataset.fila];if(!f.asignado.includes(v))f.asignado.push(v);save();renderAsigOps();
+  const nx=document.querySelector('#paper [data-fila="'+t.closest('[data-fila]')?.dataset.fila+'"] [data-addop]');if(nx)nx.focus()});
+$('#paper').addEventListener('focusout',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-addop')&&t.value.trim()){t.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}});
+$('#paper').addEventListener('click',e=>{const P=D.P,b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){if(b.dataset.add==='filas')P.filas.push({accion:'',contrato:P.filas[0]?P.filas[0].contrato:'',asignado:P.filas[0]?[...P.filas[0].asignado]:[],compromiso:'POR EVENTO',obs:''});else P[b.dataset.add].push('');save();renderPrev();
+    const sel=b.dataset.add==='filas'?'#paper [data-fila]:last-of-type textarea':'#paper [data-l="'+b.dataset.add+'"]:last-of-type textarea';const el=document.querySelector(sel);if(el)el.focus();return}
+  if(b.hasAttribute('data-del')){const li=b.closest('[data-l]');P[li.dataset.l].splice(+li.dataset.i,1);save();renderPrev();return}
+  if(b.hasAttribute('data-delf')){P.filas.splice(+b.closest('[data-fila]').dataset.fila,1);save();renderPrev();return}
+  if(b.id==='bCtAll'){const v=$('#ctAll').value.trim().toUpperCase();P.filas.forEach(f=>f.contrato=v);save();renderPrev();toast('Contrato aplicado a todas las filas');return}
+  if(b.dataset.all){const o=b.dataset.all;const todas=P.filas.every(f=>f.asignado.includes(o));P.filas.forEach(f=>{f.asignado=todas?f.asignado.filter(x=>x!==o):[...new Set([...f.asignado,o])]});save();renderAsigOps();return}});
+const previsualizar=(forzar)=>{if(!D.texto.trim()){toast('Pega primero el texto de la reunión');$('#texto').focus();return false}
+  if(D.P&&!forzar&&!D.stale){$('#prev').scrollIntoView({behavior:'smooth'});return true}
+  if(D.P&&!confirm('Se volverá a acomodar el texto y se perderán las correcciones que hiciste en la previsualización. ¿Continuar?'))return false;
+  D.P=armar();D.stale=false;renderPrev();save();$('#prev').scrollIntoView({behavior:'smooth'});
+  toast(D.P.agenda.length+(D.P.agenda.length===1?' tema':' temas')+' y '+D.P.filas.length+(D.P.filas.length===1?' fila':' filas')+' de acciones. Revisa y corrige antes de generar el PDF.');return true};
+$('#bPrev').addEventListener('click',()=>previsualizar(false));
+$('#bRe').addEventListener('click',()=>previsualizar(true));
+$('#bNew').addEventListener('click',()=>{if(!confirm('¿Borrar los participantes, el texto y la previsualización para empezar una minuta nueva?'))return;D=blank();fill();save();scrollTo(0,0)});
+
 /* ---- PDF ---- */
 const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)});
 const libs=async()=>{if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');if(!window.jspdf.jsPDF.API.autoTable)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')};
-const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-const largo=iso=>{const m=(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+' de '+MES[+m[2]-1]+' de '+m[1]:'Por definir'};
-const parseF=s=>{const m=String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null};
-const fdm=d=>d.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
-const TIT=/^(ing|lic|arq|dr|dra|sr|sra|mtro|mtra|c\.?p)\.?$/;
-const persona=(asis,txt)=>{if(!txt)return null;const k=nrm(txt).split(/\s+/).filter(w=>w.length>2&&!TIT.test(w));return asis.find(x=>k.some(w=>nrm(x.nombre).split(/\s+/).includes(w)))||null};
-
-const armar=()=>{
-  const H=encabezado(D.texto);
-  let asis=D.asistentes.filter(a=>a.nombre.trim()).map(a=>({nombre:a.nombre.trim(),puesto:a.puesto.trim(),empresa:a.empresa.trim()}));
-  if(!asis.length&&H.asistentes.length)asis=H.asistentes.map(x=>{const p=x.split(/\s*[–—|,-]\s+/);return{nombre:p[0]||x,puesto:p[1]||'',empresa:p[2]||''}});
-  const v=k=>(D[k]||'').trim()||(typeof H[k]==='string'?H[k].trim():'');
-  const fecha=v('fecha')||hoy();
-  const r=Organizador.organizar(H.resto,{asistentes:asis,fecha});
-  if(!asis.length){const vistos=[...new Set(r.acciones.map(a=>a.responsable).filter(x=>x&&!/equipo/i.test(x)))];asis=vistos.map(n=>({nombre:n,puesto:'',empresa:''}))}
-  const lider=v('lider'),elabora=v('elabora');
-  let objetivos=H.objetivos.length?H.objetivos:[];
-  if(!objetivos.length){const m=H.resto.match(/\b(?:el objetivo(?: de (?:la|esta) (?:reuni[oó]n|junta))? es|el prop[oó]sito(?: de (?:la|esta) (?:reuni[oó]n|junta))? es|nos reunimos para|la reuni[oó]n es para|esta reuni[oó]n es para)\s+([^.\n]{8,160})/i);
-    if(m)objetivos=[m[1].trim().replace(/^./,c=>c.toUpperCase())];
-    else objetivos=r.agenda.length?['Dar seguimiento a los temas en agenda y definir las acciones a realizar']:[]}
-  const nombre=v('nombre')||'Reunión de seguimiento';
-  return{nombre,lugar:v('lugar'),fecha,horario:v('horario'),lider,elabora,numero:v('numero')||'01',contrato:v('contrato'),asignado:v('asignado'),objetivos,asis,agenda:r.agenda,notas:r.notas||[],acciones:r.acciones}};
-
-const buildPdf=async M=>{
+const buildPdf=async P=>{
   await libs();const {jsPDF}=window.jspdf;
   const doc=new jsPDF({unit:'pt',format:'letter'});
   const AZ=[11,106,159],LN=[61,111,178],BG=[236,234,225],TX=[45,45,45];
-  const fl=largo(M.fecha);
-  doc.setProperties({title:'Minuta - '+M.nombre+' - '+fl,subject:'Minuta de reunión',author:M.elabora||''});
+  const nombre=(P.nombre||'').trim()||'Reunión de seguimiento',fl=largo(P.fecha);
+  doc.setProperties({title:'Minuta - '+nombre+' - '+fl,subject:'Minuta de reunión',author:P.elabora||''});
   try{doc.addImage(LOGO,'JPEG',40,48,140,59)}catch{}
   const bx=200,bw=372,rh=13;let y=40;
   doc.setFillColor(...AZ);doc.rect(bx,y,bw,16,'F');y+=16;
-  const rows=[['Nombre de la reunión:',M.nombre.toUpperCase(),1],['Lugar:',M.lugar||'Por definir'],['Número de Minuta:',M.numero],['Fecha (dd/mm/aaaa):',fl,1],['Horario:',M.horario||'Por definir'],['Líder de reunión:',M.lider||'Por definir']];
+  const vv=k=>(P[k]||'').trim()||'Por definir';
+  const rows=[['Nombre de la reunión:',nombre.toUpperCase(),1],['Lugar:',vv('lugar')],['Número de Minuta:',(P.numero||'').trim()||'01'],['Fecha (dd/mm/aaaa):',fl,1],['Horario:',vv('horario')],['Líder de reunión:',vv('lider')]];
   doc.setFillColor(...BG);doc.rect(bx,y,bw,rh*rows.length+2,'F');doc.setTextColor(0);
   rows.forEach(([l,val,b],i)=>{const yy=y+rh*i+10;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(l,bx+150,yy,{align:'right'});doc.setFont('helvetica',b?'bold':'normal');let fs=9;doc.setFontSize(fs);while(doc.getTextWidth(String(val))>bw-160&&fs>6){fs-=.5;doc.setFontSize(fs)}doc.text(String(val),bx+156,yy)});
   doc.setDrawColor(...LN);doc.setLineWidth(.8);doc.line(bx,y+rh*3+1,bx+bw,y+rh*3+1);
   y+=rh*rows.length+2;doc.line(bx,y,bx+bw,y);
   doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...AZ);doc.text('Quién elabora la minuta:',bx+150,y+10,{align:'right'});
-  doc.setFont('helvetica','normal');doc.text(M.elabora||'Por definir',bx+156,y+10);y+=rh+1;doc.setLineWidth(1);doc.line(bx,y,bx+bw,y);
+  doc.setFont('helvetica','normal');doc.text(vv('elabora'),bx+156,y+10);y+=rh+1;doc.setLineWidth(1);doc.line(bx,y,bx+bw,y);
   y+=16;doc.setTextColor(0);doc.setFontSize(7.5);doc.text('Políticas de minutas de reunión:',40,y);
   ['Publicar dentro de las siguientes 24 horas del fin de la reunión','Enviar minutas vía e-mail a todos los interesados','Revisar cumplimiento y / o avance de las acciones acordadas en la siguiente reunión'].forEach((t,i)=>doc.text('•   '+t,54,y+9*(i+1)));
   y+=36;
   const base={margin:{left:40,right:40,bottom:50,top:40},styles:{font:'helvetica',fontSize:7,textColor:TX,cellPadding:{top:3,bottom:3,left:8,right:6},lineColor:LN,lineWidth:.6},headStyles:{fillColor:AZ,textColor:255,fontStyle:'bold',fontSize:8,cellPadding:5}};
   const plain={...base.styles,lineWidth:0};
   const room=need=>{if(y>742-need){doc.addPage();y=40}};
+  const clean=a=>(a||[]).map(s=>String(s).trim()).filter(Boolean);
   const lista=(titulo,items)=>{room(70);doc.autoTable({...base,styles:plain,startY:y,theme:'plain',tableLineColor:LN,tableLineWidth:.8,head:[[titulo]],body:(items.length?items:['Por definir']).map(t=>['•   '+t]),bodyStyles:{cellPadding:{top:3,bottom:3,left:12,right:6}}});y=doc.lastAutoTable.finalY+14};
-  lista('1.     Objetivo(s) de reunión',M.objetivos);
+  lista('1.     Objetivo(s) de reunión',clean(P.objetivos));
+  const asis=asisPDF();
   room(90);const W2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:7,cellPadding:4,fontStyle:'bold'};
   doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'Asistentes',colSpan:4}],[{content:'Nombre',styles:W2},{content:'Puesto',styles:W2},{content:'Empresa',styles:W2},{content:'',styles:W2}]],
-    body:(M.asis.length?M.asis:[{nombre:'',puesto:'',empresa:''}]).map((a,i)=>[(a.nombre?(i+1)+'.   '+a.nombre:''),a.puesto,a.empresa,'']),
+    body:(asis.length?asis:[{nombre:'',puesto:'',empresa:''}]).map((a,i)=>[(a.nombre?(i+1)+'.   '+a.nombre:''),a.puesto,a.empresa,'']),
     columnStyles:{0:{cellWidth:165},1:{cellWidth:130},2:{cellWidth:105}},bodyStyles:{minCellHeight:22,valign:'middle'}});
   y=doc.lastAutoTable.finalY+14;
-  lista('2.     Agenda de reunión',M.agenda);
-  lista('3.     Notas de reunión, decisiones y asuntos por resolver',M.notas);
-  // acciones agrupadas por tema
-  const order=[...M.agenda];for(const a of M.acciones){const t=a.tema||'Asuntos generales';if(!order.includes(t))order.push(t)}
-  const G=order.map(t=>({tema:t,items:M.acciones.filter(a=>(a.tema||'Asuntos generales')===t)})).filter(g=>g.items.length);
+  lista('2.     Agenda de reunión',clean(P.agenda));
+  lista('3.     Notas de reunión, decisiones y asuntos por resolver',clean(P.notas));
   room(120);const H2={fillColor:[255,255,255],textColor:0,halign:'center',fontSize:5.5,cellPadding:3,fontStyle:'bold'};
-  const body=G.length?G.map(g=>{const emps=[...new Set(g.items.map(a=>(persona(M.asis,a.responsable)||{}).empresa).filter(Boolean))];
-      const fs=g.items.map(a=>parseF(a.fecha)).filter(Boolean).sort((a,b)=>a-b);
-      const comp=fs.length?fdm(fs[0]):g.items.some(a=>/permanente/i.test(a.fecha))?'PERMANENTE':'POR EVENTO';
-      const obs=g.items.map(a=>'-'+a.tarea.trim().replace(/[.]$/,'')+'.'+(a.responsable?' Responsable: '+((persona(M.asis,a.responsable)||{}).nombre||a.responsable)+'.':'')+(a.fecha?' Fecha compromiso: '+a.fecha+'.':'')).join('\n');
-      return[{content:'•  '+g.tema,styles:{fontStyle:'bold'}},M.contrato.toUpperCase(),(emps.length?emps.join(' / '):M.asignado).toUpperCase(),comp,obs]})
+  const filas=P.filas.filter(f=>(f.accion||'').trim()||(f.obs||'').trim());
+  const body=filas.length?filas.map(f=>[{content:'•  '+(f.accion||'').trim(),styles:{fontStyle:'bold'}},(f.contrato||'').trim().toUpperCase(),(f.asignado||[]).join(' / '),(f.compromiso||'').trim().toUpperCase(),
+      (f.obs||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>/^[-–•]/.test(s)?s.replace(/^[–•]\s*/,'-'):'-'+s).join('\n')])
     :[[{content:'No se registraron acciones acordadas.',colSpan:5,styles:{halign:'center',textColor:110}}]];
   doc.autoTable({...base,startY:y,theme:'grid',head:[[{content:'4.     Acciones acordadas',colSpan:5}],['ACCIÓN','CONTRATO','ASIGNADO','COMPROMISO','OBSERVACIONES'].map(h=>({content:h,styles:H2}))],body,
-    columnStyles:{0:{cellWidth:112,valign:'middle'},1:{cellWidth:56,valign:'middle',halign:'center',fontSize:5.5},2:{cellWidth:66,valign:'middle',halign:'center',fontSize:5.5},3:{cellWidth:70,valign:'middle',halign:'center',fontSize:5.5},4:{fontSize:6.5}}});
+    columnStyles:{0:{cellWidth:112,valign:'middle'},1:{cellWidth:62,valign:'middle',halign:'center',fontSize:5.5},2:{cellWidth:62,valign:'middle',halign:'center',fontSize:5.5},3:{cellWidth:66,valign:'middle',halign:'center',fontSize:5.5},4:{fontSize:6.5}}});
   const tp=doc.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(0);doc.text('Página '+i+' de '+tp,40,770)}
   return doc.output('blob')};
-const fname=M=>('Minuta - '+M.nombre+' - '+M.fecha.split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.pdf';
-
+const fname=P=>('Minuta - '+((P.nombre||'').trim()||'Reunion')+' - '+(P.fecha||hoy()).split('-').reverse().join('-')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[^\w .,()-]/g,'').replace(/\s+/g,' ').slice(0,100)+'.pdf';
 $('#bPdf').addEventListener('click',async()=>{
-  if(!D.texto.trim()){toast('Pega primero el texto de la reunión');$('#texto').focus();return}
-  if(!D.asistentes.some(a=>a.nombre.trim())&&!confirm('No agregaste participantes. ¿Generar el PDF de todos modos?'))return;
+  if(!D.P){if(!previsualizar(false))return;toast('Revisa la previsualización y pulsa otra vez “Generar PDF”.');return}
+  if(D.stale&&!confirm('Cambiaste el texto después de previsualizar. El PDF saldrá con la previsualización actual. ¿Generarlo así?'))return;
+  if(!asisPDF().length&&!confirm('No agregaste participantes. ¿Generar el PDF de todos modos?'))return;
   const b=$('#bPdf');b.disabled=true;b.textContent='Generando…';
-  try{const M=armar();const blob=await buildPdf(M);const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fname(M);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-    toast('PDF listo: '+M.agenda.length+(M.agenda.length===1?' tema':' temas')+' y '+M.acciones.length+(M.acciones.length===1?' acción':' acciones'))}
+  try{const blob=await buildPdf(D.P);const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fname(D.P);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('PDF listo: '+a.download)}
   catch(e){console.error(e);toast(e&&e.message==='lib'?'No se pudo cargar el generador de PDF. Revisa tu conexión a internet.':'No se pudo generar el PDF.')}
   finally{b.disabled=false;b.textContent='Generar PDF'}});
 
+const fill=()=>{$('#texto').value=D.texto;document.querySelectorAll('[name=modo]').forEach(r=>r.checked=r.value===(D.modo||'resumen'));renderAsis();cuenta();renderPrev()};
 fill();
 </script>
 </body>
